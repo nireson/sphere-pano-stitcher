@@ -108,14 +108,15 @@ def match_pair(
 ) -> tuple[FloatArray, FloatArray] | None:
     """Match two photos. Returns inlier pixel pairs (pa, pb) or None.
 
-    1. FLANN nearest neighbours with Lowe's ratio test, one-to-one in b.
+    1. Exact (brute-force) nearest neighbours with Lowe's ratio test, one-to-one in b. Brute force
+       is as fast as FLANN at these descriptor counts and, unlike FLANN's randomised trees, gives
+       the same matches on every run.
     2. Guided filter: a match must land within ``guide_px`` of where the gimbal prior predicts.
     3. MAGSAC++ homography consensus (a rotating camera induces a homography between frames).
     """
     if len(fa.xy) < 8 or len(fb.xy) < 8:
         return None
-    flann = cv2.FlannBasedMatcher({"algorithm": 1, "trees": 4}, {"checks": 96})
-    knn = flann.knnMatch(fa.desc, fb.desc, k=2)
+    knn = cv2.BFMatcher(cv2.NORM_L2).knnMatch(fa.desc, fb.desc, k=2)
     good = [(m[0].queryIdx, m[0].trainIdx) for m in knn if len(m) == 2 and m[0].distance < ratio * m[1].distance]
     if len(good) < min_inliers:
         return None
@@ -131,6 +132,7 @@ def match_pair(
     if len(pa) < min_inliers:
         return None
 
+    cv2.setRNGSeed(len(pa) * 7919 + 17)  # per-thread RNG: same consensus sample sequence every run
     method = cv2.USAC_MAGSAC if hasattr(cv2, "USAC_MAGSAC") else cv2.RANSAC
     H, inl = cv2.findHomography(pa, pb, method, ransacReprojThreshold=0.004 * w, maxIters=4000, confidence=0.999)
     if H is None or inl is None:
