@@ -66,3 +66,10 @@ def test_cli_scan_and_stitch(shoot, tmp_path: Path, capsys: pytest.CaptureFixtur
     assert rc == 0
     assert len(list(out.glob("*_360_512x256.jpg"))) == 1
     assert not list(out.glob("*_planet.jpg"))
+
+
+def test_default_stitch_keeps_white_clouds_white(result) -> None:
+    # auto exposure alone (mid-grey key) left a clear-sky scene dull: clouds at ~175 of 255
+    pano = cv2.imread(result["outputs"]["panorama"])
+    grey = cv2.cvtColor(pano, cv2.COLOR_BGR2GRAY)
+    assert np.percentile(grey, 99.5) > 220

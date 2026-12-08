@@ -251,11 +251,17 @@ def _guided_self(p: np.ndarray, r: int, eps: float) -> np.ndarray:
 
 
 def balance_field(
-    pano_lin: np.ndarray, strength: float = 0.45, key: float | None = 0.18, work_w: int = 1024
+    pano_lin: np.ndarray,
+    strength: float = 0.45,
+    key: float | None = 0.18,
+    work_w: int = 1024,
+    white: float | None = 0.9,
+    max_lift: float = 1.0,
 ) -> np.ndarray:
     """Low-resolution log-gain field that compresses large-scale brightness differences (bright sky
-    vs. dark ground) by ``strength`` (0 = none, 1 = flatten) and sets the area-weighted log-average
-    luminance to ``key`` (None keeps the photos' own exposure). An edge-aware "dodge and burn"."""
+        vs. dark ground) by ``strength`` (0 = none, 1 = flatten) and sets the area-weighted log-average
+        luminance to ``key`` (None keeps the photos' own exposure), then lifts dull scenes so their
+    highlights reach ``white`` (linear, before the highlight shoulder). An edge-aware "dodge and burn"."""
     ww, wh = work_w, work_w // 2
     small = cv2.resize(pano_lin, (ww, wh), interpolation=cv2.INTER_AREA)
     Y = 0.0722 * small[..., 0] + 0.7152 * small[..., 1] + 0.2126 * small[..., 2]
@@ -272,4 +278,10 @@ def balance_field(
     if key is not None:
         la = float(((logY + out_log) * wts).sum() / wts.sum())
         out_log += math.log(key) - la
+        if white is not None:
+            # A mid-grey key alone leaves a bright clear-sky scene dull: white clouds end up at ~175 of
+            # 255. Lift the exposure (by at most ``max_lift`` stops) until the 99.5th percentile of
+            # luminance reaches ``white``; scenes that already reach it are left alone.
+            top = float(np.percentile(logY + out_log, 99.5))
+            out_log += float(np.clip(math.log(white) - top, 0.0, max_lift * math.log(2)))
     return out_log.astype(np.float32)
