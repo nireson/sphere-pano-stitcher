@@ -6,7 +6,8 @@ hole in each azimuth (clouds rejected by a per-azimuth low percentile, then smoo
 circle), continued with the sky's own elevation gradient. Unlike filling in equirectangular space
 this gives a smooth dome with no radial streaks, and unlike seeding the membrane with the raw
 boundary it doesn't draw clouds touching the edge up into the dome. The photos are trusted from a
-little inside their coverage edge and feathered into the fill over a few degrees.
+little inside their coverage edge and feathered into the fill over about 10 degrees, along an
+irregular front so cloud tops thin out instead of being cut along one line.
 """
 
 from __future__ import annotations
@@ -97,6 +98,14 @@ def sky_prior(
     ok = ~np.isnan(prior[:, 0])
     if not ok.any():
         return np.zeros((bins, C)), np.zeros(C), 0
+    # Under heavy cloud even the darkest part of a bin can be cloud, which would paint a pale or
+    # grey wedge into the dome. Bins well above the typical clear sky are re-estimated from their
+    # neighbours instead.
+    lum_bins = prior[:, :].mean(1)
+    too_bright = ok & (lum_bins > np.nanmedian(lum_bins) + 0.15)
+    if too_bright.sum() < ok.sum() // 2:
+        prior[too_bright] = np.nan
+        ok &= ~too_bright
     if not ok.all():  # azimuths no photo reaches: interpolate around the circle
         idx = np.arange(bins)
         for c in range(C):
@@ -176,9 +185,26 @@ def _fill_cap(
     trend = trend_deg * (1 - np.exp(-inside / trend_deg))
     filled = np.exp(filled_log + trend[..., None] * slope[None, None, :].astype(np.float32))
 
-    alpha = np.clip(depth / feather_deg, 0, 1)
+    # Feather the photos into the fill in the log domain, so cloud contrast fades rather than being
+    # cut. A fade that only follows the distance from the coverage edge draws that edge as a
+    # straight line through every cloud, so the fade front is made irregular: bright cloud cores
+    # reach further towards the edge than thin cloud and clear sky, and a slow wobble along the
+    # azimuth keeps the front from running parallel to the edge.
+    log_fill = np.log(np.maximum(filled, 1e-5))
+    cloud = np.clip((logpol - log_fill).mean(-1) / 0.6, 0.0, 1.0)
+    # a fixed-seed smooth noise field (features ~4 deg across) so the fade front is patchy
+    rng = np.random.default_rng(7)
+    sig = max(1.0, 4.0 * px_per_deg)
+    small = max(8, round(P / sig))
+    noise = cv2.resize(rng.standard_normal((small, small)).astype(np.float32), (P, P), interpolation=cv2.INTER_CUBIC)
+    noise = cv2.GaussianBlur(noise, (0, 0), sig / 2)
+    noise /= max(float(noise.std()), 1e-6)
+    d = np.clip(depth / feather_deg, 0.0, 1.0)
+    a = d + (0.25 * noise - 0.15 * cloud) * d * (1 - d) * 4  # the irregularity vanishes at both ends
+    alpha = np.clip(a, 0.0, 1.0)
     alpha = alpha * alpha * (3 - 2 * alpha)  # 1 = keep the photo
-    mixed = filled * (1 - alpha[..., None]) + pol * alpha[..., None]
+    alpha[~known] = 0.0
+    mixed = filled * (1 - alpha[..., None]) + pol * alpha[..., None]  # thin cloud mixes linearly
 
     r0 = 0 if pole > 0 else math.floor((180 - cap) / 180 * H)
     r1 = math.ceil(cap / 180 * H) if pole > 0 else H
@@ -199,7 +225,7 @@ def _fill_cap(
 
 
 def fill_holes(
-    pano: np.ndarray, coverage: np.ndarray, feather_deg: float = 5.0, log: Log = print
+    pano: np.ndarray, coverage: np.ndarray, feather_deg: float = 10.0, log: Log = print
 ) -> tuple[np.ndarray, dict[str, Any]]:
     """pano: H x W x 3 linear float; coverage: H x W in [0, 1]. Returns the filled pano and info."""
     H, W = coverage.shape
