@@ -7,11 +7,9 @@ on:
 
 jobs:
   test:
-    runs-on: ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, macos-latest]
+    # Ubuntu only: hosted macOS runners repeatedly sat unassigned until the job timed out,
+    # which turned the badge red without any code failing. The suite is run on macOS locally.
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
