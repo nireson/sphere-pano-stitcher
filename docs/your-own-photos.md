@@ -35,7 +35,7 @@ Useful options:
 | `--north` | Put north in the middle of the image instead of the first photo's heading. |
 | `--no-fill` | Leave the uncovered sky above the drone black instead of filling it. |
 | `--no-parallax` | Use the pure-rotation model (skip drift correction). |
-| `--debug` | Also write an overlay showing where the seams run. |
+| `--debug` | Also write an overlay showing which photo each part of the panorama came from and where the seams run. |
 | `--keep-gps` | Copy the first photo's GPS position into the output EXIF (off by default). |
 
 Then look at it:
@@ -52,7 +52,7 @@ viewers display it as a sphere when you upload it.
 Drone photos record where they were taken to within a few metres, which is often someone's home.
 
 * The stitched outputs do **not** include GPS unless you pass `--keep-gps`. The `*_report.json`
-  next to them contains only alignment numbers.
+  next to them contains only alignment numbers and output file names (no folder paths).
 * The `.gitignore` in this repo ignores all JPEG/PNG/DNG files outside `docs/`, plus `output/`,
   `stitched/` and `demo-output/`, so photo sets are hard to commit by accident. Keep your photos
   outside the repo anyway.
