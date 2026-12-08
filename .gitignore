@@ -10,11 +10,16 @@ dist/
 
 # Outputs of the demo and of your own stitches
 demo-output/
+real-output/
 output/
 stitched/
 
-# Never commit real photos: drone JPEGs carry GPS coordinates in EXIF/XMP.
-# (Only the small synthetic sample images in docs/ are tracked.)
+# Source panoramas downloaded by `sphere-pano fetch` (7.5-10 MB each; re-fetch, don't commit)
+materials/
+
+# Never commit your own drone photos: they carry GPS coordinates in EXIF/XMP.
+# Tracked images are the figures in docs/ (synthetic, or derived from the CC0 panoramas listed in
+# SOURCES.md, with no GPS or source metadata) and the small CC0 test fixture in tests/data/.
 *.jpg
 *.jpeg
 *.JPG
@@ -23,6 +28,7 @@ stitched/
 *.DNG
 *.png
 !docs/*.jpg
+!tests/data/*.jpg
 !docs/*.gif
 !docs/*.png
 

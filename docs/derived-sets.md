@@ -1,0 +1,83 @@
+# Derived shot sets: testing on real photography
+
+I could not find a public-domain or CC0 set of raw drone sphere frames, meaning the 20-30
+original JPEGs with DJI gimbal metadata. What is available are CC0 drone spheres that DJI's
+software has already stitched (listed in [SOURCES.md](../SOURCES.md)). So the real-photo tests
+here **cut a drone-style shot set out of a stitched panorama**, stitch it with this pipeline, and
+score the result against the panorama it came from.
+
+The frames are real photography. They are **not a raw drone capture**, and the sections below say
+exactly what that changes.
+
+## Commands
+
+```bash
+uv run sphere-pano fetch                       # 27 MB from Wikimedia Commons, SHA-1/SHA-256 checked
+uv run sphere-pano real --compare --parallax-test --results docs/real-results.json
+uv run sphere-pano real --compare --parallax-test --check docs/real-results.json -o recheck  # re-run, compare
+uv run sphere-pano derive any-equirect.jpg my-set       # cut a set from any 2:1 panorama
+```
+
+`real` writes everything under `real-output/<scene>/`: the derived frames and `truth.json`, the
+stitch, little planet, seam overlay, the source resampled into the stitch's frame (for
+side-by-side crops), every ablation variant and OpenCV's result. The numbers go to the results
+JSON. `--check` compares a fresh run with a committed results file and exits 1 if any number is
+outside the tolerance stored in that file (0.02° for angles, 0.3 dB for PSNR, 0.005 for SSIM and
+5 % for counts). Timings are not compared.
+
+`--check` needs the same flags as the run that wrote the file. The committed file was written on
+an Apple M4 Max (16 CPUs, 128 GB RAM; recorded in the JSON) in about 14 minutes for all three
+scenes, with other jobs running. A second run of the Eyrieux main stitch on the same machine
+gave identical numbers. The CI job runs one scene at half resolution
+(`--source-width 4096 --photo-width 672 --width 2048`), which took 16 s of stitching locally, after
+fetching the 7.5 MB source once and caching it.
+
+## What a derived set contains
+
+`src/spherepano/derive.py`, seeded (default seed 7): the same source, seed and settings give
+byte-identical frames (a test checks this).
+
+| Property | Value | Why |
+|---|---|---|
+| Pattern | 25 frames: rings of 8 at gimbal pitch +10°, -25° and -60°, plus one at -90° | DJI's Sphere mode shoots rings like these plus a nadir frame. DJI does not publish its exact angles; these give about 25 % overlap with this lens. |
+| Lens | 24 mm equivalent on a 4:3 sensor (82° diagonal), f/1.7, 6.7 mm, k1 = -0.012 barrel distortion, about 0.3 stop corner vignetting | DJI Mini 3 Pro-like (camera FC3582, the camera that shot the sources). |
+| Frame size | 1344 x 1008 by default (the 4032 x 3024 sensor / 3) | At 8192 px the source holds about 23 px per degree. A 1344 px frame has about 19, so no frame claims detail the source does not have. |
+| Gimbal error | XMP angles differ from the true pose by 1° (1 sigma) per axis in the camera frame and 2.5° of compass yaw. That is a median of about 2.6° in total. | The size of error the bundle adjustment has to remove on a real flight. |
+| Exposure | ±0.5 stop per frame, centred on the median, written to EXIF as the shutter time | Auto exposure. The pipeline reads it as a prior and then estimates the gains from the overlaps. |
+| Other | ±1.5 % white balance per channel, clipped highlights, sensor noise (1.2 levels), JPEG q92 | So the photometric model has realistic work to do. |
+| Metadata | DJI `drone-dji` gimbal XMP, relative altitude, EXIF exposure, ISO, f-number and focal length. No GPS. Each frame's XMP and EXIF description says it was cut from a stitched panorama. | The parser reads the frames as it would a DJI card. The true poses go to `truth.json`, not into the frames. |
+| Drift | Off by default. `--drift`/`--parallax-test` move the camera between shots using a **flat-ground approximation**. | See below. |
+
+## What the scores mean
+
+- **Reference.** The source panorama is resampled into the stitch's frame, after removing the
+  single global rotation between solution and truth (a gauge freedom). It then goes through the
+  same tone curve as the stitch. PSNR and SSIM (Wang et al. 2004, 11 px Gaussian window on luma)
+  are computed only where a derived frame actually saw the scene, and never in the top 15° or the
+  bottom 20°, which DJI's stitcher filled in. The edge of that region is eroded by 5 px.
+- **Orientation error** is the angle between each solved rotation and the true cut pose, after the
+  same global rotation is removed. "Gimbal" is the same measure for the raw XMP angles.
+- **Upper bound.** The source has DJI's own seams in it. The cut frames share one centre of
+  projection (no parallax) and were all taken at one instant (nothing moves between them). A
+  real capture of the same scene would score lower, so read these numbers as the best this
+  pipeline can do on this imagery, not as absolute accuracy.
+- **Per-frame diagnostics** in the results JSON: matches kept after pruning, orientation error,
+  the share of each frame above the horizon, and the share with almost no texture (local standard
+  deviation under 2 grey levels after a light blur). Summaries per ring show where the matcher
+  runs short, for example the upward ring over clear sky or the frames over the lake.
+
+## Flat-ground drift (the parallax test)
+
+One panorama has a single centre of projection and no depth map, so it cannot reproduce real
+parallax. `--parallax-test` approximates it. The camera drifts up to 0.6 m between shots at 15 m
+above the ground. Rays below the horizon are intersected with a flat plane 15 m down, and rays above
+it are left at infinity. Hills are treated as flat. The pipeline's drift model assumes the same
+flat ground, so this test flatters it. The quantitative evidence for the drift model stays on
+the synthetic scene, where the ground truth is exact (see the README).
+
+## Reproducibility notes
+
+- SIFT, exact nearest-neighbour matching and seeded MAGSAC++ are deterministic on one machine.
+  Across machines and OpenCV builds, expect the small differences that `--check` tolerates.
+- Memory: the 8192 px source is decoded once per scene (100 MB as 8-bit pixels). Peak memory of the
+  stitch itself was not measured for this run.

@@ -1,0 +1,1340 @@
+{
+ "about": "Derived shot sets cut from stitched CC0 drone panoramas (not raw drone captures), stitched by this pipeline and scored against the source panorama in the photographed area, excluding the top 15 deg and bottom 20 deg that DJI's stitcher filled. The source has its own seams and no parallax between the cut frames, so these scores are an upper bound.",
+ "command": "uv run sphere-pano real --compare --parallax-test --results docs/real-results.json",
+ "settings": {
+  "width": 4096,
+  "photo_width": 1344,
+  "source_width": null,
+  "seed": 7,
+  "compare": true,
+  "parallax_test": true
+ },
+ "hardware": "Apple M4 Max, 16 CPUs, 128 GB RAM, Darwin 25.6.0",
+ "tolerance": {
+  "deg": 0.02,
+  "db": 0.3,
+  "ssim": 0.005,
+  "frac": 0.05
+ },
+ "scenes": {
+  "eyrieux": {
+   "source": {
+    "key": "eyrieux",
+    "title": "Drone sphere of Eyrieux 2023 - 1 of 3",
+    "width_used": 8192,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/3/3d/Drone_sphere_of_Eyrieux_2023_-_1_of_3.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Drone_sphere_of_Eyrieux_2023_-_1_of_3.jpg",
+    "creator": "Daanvr (own work)",
+    "licence": "CC0 1.0",
+    "sha256": "16d9f16213f38658a7af1f2012efd9055ad7fbbe0604667976e1cf7970456b3b"
+   },
+   "derived_set": {
+    "photos": 25,
+    "photo_size": [
+     1344,
+     1008
+    ],
+    "camera": "DJI Mini 3 Pro-like (FC3582: 1/1.3-inch, 6.7 mm, 24 mm equiv., f/1.7)",
+    "rows": [
+     [
+      10.0,
+      8
+     ],
+     [
+      -25.0,
+      8
+     ],
+     [
+      -60.0,
+      8
+     ],
+     [
+      -90.0,
+      1
+     ]
+    ],
+    "gimbal_noise": "1 deg tilt/roll, 2.5 deg yaw (1 sigma)",
+    "exposure_range_stops": 0.5,
+    "seed": 7,
+    "seconds_to_cut": 6.8
+   },
+   "variants": {
+    "full": {
+     "orientation_median_deg": 0.0144,
+     "orientation_max_deg": 0.0203,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 33.08,
+     "psnr_ground_db": 33.3,
+     "ssim": 0.9525,
+     "scored_fraction": 0.586,
+     "matches": 56396,
+     "reprojection_median_px": 0.163,
+     "parallax_model": false,
+     "seconds": 32.3
+    },
+    "gimbal_only": {
+     "orientation_median_deg": 2.6098,
+     "orientation_max_deg": 4.274,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 19.6,
+     "psnr_ground_db": 18.27,
+     "ssim": 0.4794,
+     "scored_fraction": 0.586,
+     "matches": 56485,
+     "reprojection_median_px": null,
+     "parallax_model": false,
+     "seconds": 33.1
+    },
+    "rotation_only": {
+     "orientation_median_deg": 0.0144,
+     "orientation_max_deg": 0.0203,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 33.08,
+     "psnr_ground_db": 33.3,
+     "ssim": 0.9525,
+     "scored_fraction": 0.586,
+     "matches": 56396,
+     "reprojection_median_px": 0.163,
+     "parallax_model": false,
+     "seconds": 30.3
+    },
+    "nearest_seams": {
+     "orientation_median_deg": 0.0144,
+     "orientation_max_deg": 0.0203,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 33.08,
+     "psnr_ground_db": 33.3,
+     "ssim": 0.9525,
+     "scored_fraction": 0.586,
+     "matches": 56396,
+     "reprojection_median_px": 0.163,
+     "parallax_model": false,
+     "seconds": 15.5
+    },
+    "feather_blend": {
+     "orientation_median_deg": 0.0144,
+     "orientation_max_deg": 0.0203,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 33.73,
+     "psnr_ground_db": 34.15,
+     "ssim": 0.9607,
+     "scored_fraction": 0.586,
+     "matches": 56396,
+     "reprojection_median_px": 0.163,
+     "parallax_model": false,
+     "seconds": 13.5
+    },
+    "no_exposure_comp": {
+     "orientation_median_deg": 0.0144,
+     "orientation_max_deg": 0.0203,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 25.93,
+     "psnr_ground_db": 29.89,
+     "ssim": 0.947,
+     "scored_fraction": 0.586,
+     "matches": 56396,
+     "reprojection_median_px": 0.163,
+     "parallax_model": false,
+     "seconds": 34.6
+    }
+   },
+   "outputs": {
+    "panorama": "eyrieux/stitched/eyrieux_360_4096x2048.jpg",
+    "preview": "eyrieux/stitched/eyrieux_preview.jpg",
+    "seams": "eyrieux/stitched/eyrieux_seams.jpg",
+    "planet": "eyrieux/stitched/eyrieux_planet.jpg",
+    "source_reference": "eyrieux/stitched/eyrieux_source_reference.jpg"
+   },
+   "per_photo": [
+    {
+     "name": "DRV_0001.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": -180.0,
+     "matches": 2997,
+     "gimbal_error_deg": 2.578,
+     "orientation_error_deg": 0.0118,
+     "above_horizon_fraction": 0.667,
+     "low_texture_fraction": 0.553
+    },
+    {
+     "name": "DRV_0002.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": -135.0,
+     "matches": 2998,
+     "gimbal_error_deg": 1.705,
+     "orientation_error_deg": 0.012,
+     "above_horizon_fraction": 0.648,
+     "low_texture_fraction": 0.581
+    },
+    {
+     "name": "DRV_0003.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": -90.0,
+     "matches": 2959,
+     "gimbal_error_deg": 3.905,
+     "orientation_error_deg": 0.0123,
+     "above_horizon_fraction": 0.637,
+     "low_texture_fraction": 0.566
+    },
+    {
+     "name": "DRV_0004.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": -45.0,
+     "matches": 2352,
+     "gimbal_error_deg": 2.981,
+     "orientation_error_deg": 0.0133,
+     "above_horizon_fraction": 0.662,
+     "low_texture_fraction": 0.635
+    },
+    {
+     "name": "DRV_0005.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": 0.0,
+     "matches": 2415,
+     "gimbal_error_deg": 3.61,
+     "orientation_error_deg": 0.0134,
+     "above_horizon_fraction": 0.664,
+     "low_texture_fraction": 0.702
+    },
+    {
+     "name": "DRV_0006.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": 45.0,
+     "matches": 2506,
+     "gimbal_error_deg": 3.163,
+     "orientation_error_deg": 0.0108,
+     "above_horizon_fraction": 0.667,
+     "low_texture_fraction": 0.671
+    },
+    {
+     "name": "DRV_0007.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": 90.0,
+     "matches": 2916,
+     "gimbal_error_deg": 3.434,
+     "orientation_error_deg": 0.012,
+     "above_horizon_fraction": 0.661,
+     "low_texture_fraction": 0.625
+    },
+    {
+     "name": "DRV_0008.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": 135.0,
+     "matches": 2995,
+     "gimbal_error_deg": 3.893,
+     "orientation_error_deg": 0.0121,
+     "above_horizon_fraction": 0.667,
+     "low_texture_fraction": 0.537
+    },
+    {
+     "name": "DRV_0009.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": -180.0,
+     "matches": 5325,
+     "gimbal_error_deg": 3.093,
+     "orientation_error_deg": 0.0136,
+     "above_horizon_fraction": 0.056,
+     "low_texture_fraction": 0.012
+    },
+    {
+     "name": "DRV_0010.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": -135.0,
+     "matches": 4882,
+     "gimbal_error_deg": 4.119,
+     "orientation_error_deg": 0.0138,
+     "above_horizon_fraction": 0.028,
+     "low_texture_fraction": 0.013
+    },
+    {
+     "name": "DRV_0011.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": -90.0,
+     "matches": 4394,
+     "gimbal_error_deg": 2.07,
+     "orientation_error_deg": 0.0138,
+     "above_horizon_fraction": 0.111,
+     "low_texture_fraction": 0.014
+    },
+    {
+     "name": "DRV_0012.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": -45.0,
+     "matches": 5103,
+     "gimbal_error_deg": 1.465,
+     "orientation_error_deg": 0.0152,
+     "above_horizon_fraction": 0.078,
+     "low_texture_fraction": 0.079
+    },
+    {
+     "name": "DRV_0013.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": 0.0,
+     "matches": 4560,
+     "gimbal_error_deg": 3.362,
+     "orientation_error_deg": 0.0161,
+     "above_horizon_fraction": 0.088,
+     "low_texture_fraction": 0.123
+    },
+    {
+     "name": "DRV_0014.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": 45.0,
+     "matches": 4468,
+     "gimbal_error_deg": 2.726,
+     "orientation_error_deg": 0.0144,
+     "above_horizon_fraction": 0.111,
+     "low_texture_fraction": 0.176
+    },
+    {
+     "name": "DRV_0015.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": 90.0,
+     "matches": 4677,
+     "gimbal_error_deg": 1.235,
+     "orientation_error_deg": 0.0144,
+     "above_horizon_fraction": 0.083,
+     "low_texture_fraction": 0.072
+    },
+    {
+     "name": "DRV_0016.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": 135.0,
+     "matches": 5058,
+     "gimbal_error_deg": 0.618,
+     "orientation_error_deg": 0.0132,
+     "above_horizon_fraction": 0.083,
+     "low_texture_fraction": 0.019
+    },
+    {
+     "name": "DRV_0017.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": -157.5,
+     "matches": 5751,
+     "gimbal_error_deg": 2.808,
+     "orientation_error_deg": 0.0172,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.065
+    },
+    {
+     "name": "DRV_0018.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": -112.5,
+     "matches": 6459,
+     "gimbal_error_deg": 1.45,
+     "orientation_error_deg": 0.0175,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.065
+    },
+    {
+     "name": "DRV_0019.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": -67.5,
+     "matches": 5639,
+     "gimbal_error_deg": 4.632,
+     "orientation_error_deg": 0.0186,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.095
+    },
+    {
+     "name": "DRV_0020.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": -22.5,
+     "matches": 5694,
+     "gimbal_error_deg": 0.888,
+     "orientation_error_deg": 0.0188,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.073
+    },
+    {
+     "name": "DRV_0021.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": 22.5,
+     "matches": 6180,
+     "gimbal_error_deg": 3.963,
+     "orientation_error_deg": 0.019,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.069
+    },
+    {
+     "name": "DRV_0022.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": 67.5,
+     "matches": 5719,
+     "gimbal_error_deg": 2.067,
+     "orientation_error_deg": 0.0179,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.075
+    },
+    {
+     "name": "DRV_0023.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": 112.5,
+     "matches": 6189,
+     "gimbal_error_deg": 1.928,
+     "orientation_error_deg": 0.0175,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.033
+    },
+    {
+     "name": "DRV_0024.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": 157.5,
+     "matches": 5768,
+     "gimbal_error_deg": 3.016,
+     "orientation_error_deg": 0.0178,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.069
+    },
+    {
+     "name": "DRV_0025.JPG",
+     "gimbal_pitch_deg": -90.0,
+     "gimbal_yaw_deg": -180.0,
+     "matches": 4788,
+     "gimbal_error_deg": 2.018,
+     "orientation_error_deg": 0.0203,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.097
+    }
+   ],
+   "rings": [
+    {
+     "gimbal_pitch_deg": 10.0,
+     "photos": 8,
+     "median_matches": 2937,
+     "min_matches": 2352,
+     "median_orientation_error_deg": 0.012,
+     "median_low_texture_fraction": 0.603
+    },
+    {
+     "gimbal_pitch_deg": -25.0,
+     "photos": 8,
+     "median_matches": 4779,
+     "min_matches": 4394,
+     "median_orientation_error_deg": 0.0141,
+     "median_low_texture_fraction": 0.045
+    },
+    {
+     "gimbal_pitch_deg": -60.0,
+     "photos": 8,
+     "median_matches": 5759,
+     "min_matches": 5639,
+     "median_orientation_error_deg": 0.0178,
+     "median_low_texture_fraction": 0.069
+    },
+    {
+     "gimbal_pitch_deg": -90.0,
+     "photos": 1,
+     "median_matches": 4788,
+     "min_matches": 4788,
+     "median_orientation_error_deg": 0.0203,
+     "median_low_texture_fraction": 0.097
+    }
+   ],
+   "warnings": [],
+   "opencv_stitcher": {
+    "ok": true,
+    "seconds": 19.7,
+    "width": 5857,
+    "height": 2929,
+    "empty_fraction": 0.191
+   },
+   "parallax_test": {
+    "drift_m": 0.6,
+    "altitude_m": 15.0,
+    "note": "Simulated drift: flat-ground homography from one panorama, not real parallax.",
+    "variants": {
+     "gimbal_only": {
+      "orientation_median_deg": 2.6098,
+      "orientation_max_deg": 4.274,
+      "gimbal_median_deg": 2.61,
+      "psnr_db": 19.76,
+      "psnr_ground_db": 18.48,
+      "ssim": 0.4829,
+      "scored_fraction": 0.586,
+      "matches": 56474,
+      "reprojection_median_px": null,
+      "parallax_model": false,
+      "seconds": 34.0
+     },
+     "rotation_only": {
+      "orientation_median_deg": 0.724,
+      "orientation_max_deg": 1.2088,
+      "gimbal_median_deg": 2.61,
+      "psnr_db": 22.35,
+      "psnr_ground_db": 21.11,
+      "ssim": 0.5515,
+      "scored_fraction": 0.586,
+      "matches": 53666,
+      "reprojection_median_px": 2.127,
+      "parallax_model": false,
+      "seconds": 38.4,
+      "drift_error_rms_m": 0.256,
+      "true_drift_rms_m": 0.256
+     },
+     "full": {
+      "orientation_median_deg": 0.0159,
+      "orientation_max_deg": 0.0195,
+      "gimbal_median_deg": 2.61,
+      "psnr_db": 32.84,
+      "psnr_ground_db": 32.94,
+      "ssim": 0.9488,
+      "scored_fraction": 0.586,
+      "matches": 56402,
+      "reprojection_median_px": 0.155,
+      "parallax_model": true,
+      "seconds": 45.9,
+      "drift_error_rms_m": 0.005,
+      "true_drift_rms_m": 0.256
+     }
+    }
+   }
+  },
+  "crotte": {
+   "source": {
+    "key": "crotte",
+    "title": "Drone sphere Vallée de la Crotte 2023 - 6 of 7",
+    "width_used": 8192,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/b/b4/Drone_sphere_Vall%C3%A9e_de_la_Crotte_2023_-_6_of_7.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Drone_sphere_Vall%C3%A9e_de_la_Crotte_2023_-_6_of_7.jpg",
+    "creator": "Daanvr (own work)",
+    "licence": "CC0 1.0",
+    "sha256": "be96a24d78313f09d906d9654f9ddd5294d741b93d7f8f5091bf71dfa1454609"
+   },
+   "derived_set": {
+    "photos": 25,
+    "photo_size": [
+     1344,
+     1008
+    ],
+    "camera": "DJI Mini 3 Pro-like (FC3582: 1/1.3-inch, 6.7 mm, 24 mm equiv., f/1.7)",
+    "rows": [
+     [
+      10.0,
+      8
+     ],
+     [
+      -25.0,
+      8
+     ],
+     [
+      -60.0,
+      8
+     ],
+     [
+      -90.0,
+      1
+     ]
+    ],
+    "gimbal_noise": "1 deg tilt/roll, 2.5 deg yaw (1 sigma)",
+    "exposure_range_stops": 0.5,
+    "seed": 7,
+    "seconds_to_cut": 7.0
+   },
+   "variants": {
+    "full": {
+     "orientation_median_deg": 0.0145,
+     "orientation_max_deg": 0.0199,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 27.01,
+     "psnr_ground_db": 30.79,
+     "ssim": 0.9358,
+     "scored_fraction": 0.586,
+     "matches": 56690,
+     "reprojection_median_px": 0.146,
+     "parallax_model": false,
+     "seconds": 33.9
+    },
+    "gimbal_only": {
+     "orientation_median_deg": 2.6098,
+     "orientation_max_deg": 4.274,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 17.25,
+     "psnr_ground_db": 17.06,
+     "ssim": 0.2712,
+     "scored_fraction": 0.586,
+     "matches": 56722,
+     "reprojection_median_px": null,
+     "parallax_model": false,
+     "seconds": 38.3
+    },
+    "rotation_only": {
+     "orientation_median_deg": 0.0145,
+     "orientation_max_deg": 0.0199,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 27.01,
+     "psnr_ground_db": 30.79,
+     "ssim": 0.9358,
+     "scored_fraction": 0.586,
+     "matches": 56690,
+     "reprojection_median_px": 0.146,
+     "parallax_model": false,
+     "seconds": 31.6
+    },
+    "nearest_seams": {
+     "orientation_median_deg": 0.0145,
+     "orientation_max_deg": 0.0199,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 27.01,
+     "psnr_ground_db": 30.79,
+     "ssim": 0.9358,
+     "scored_fraction": 0.586,
+     "matches": 56690,
+     "reprojection_median_px": 0.146,
+     "parallax_model": false,
+     "seconds": 17.1
+    },
+    "feather_blend": {
+     "orientation_median_deg": 0.0145,
+     "orientation_max_deg": 0.0199,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 27.47,
+     "psnr_ground_db": 31.69,
+     "ssim": 0.9467,
+     "scored_fraction": 0.586,
+     "matches": 56690,
+     "reprojection_median_px": 0.146,
+     "parallax_model": false,
+     "seconds": 14.8
+    },
+    "no_exposure_comp": {
+     "orientation_median_deg": 0.0145,
+     "orientation_max_deg": 0.0199,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 24.06,
+     "psnr_ground_db": 29.19,
+     "ssim": 0.9292,
+     "scored_fraction": 0.586,
+     "matches": 56690,
+     "reprojection_median_px": 0.146,
+     "parallax_model": false,
+     "seconds": 34.6
+    }
+   },
+   "outputs": {
+    "panorama": "crotte/stitched/crotte_360_4096x2048.jpg",
+    "preview": "crotte/stitched/crotte_preview.jpg",
+    "seams": "crotte/stitched/crotte_seams.jpg",
+    "planet": "crotte/stitched/crotte_planet.jpg",
+    "source_reference": "crotte/stitched/crotte_source_reference.jpg"
+   },
+   "per_photo": [
+    {
+     "name": "DRV_0001.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": -180.0,
+     "matches": 2769,
+     "gimbal_error_deg": 2.578,
+     "orientation_error_deg": 0.0126,
+     "above_horizon_fraction": 0.667,
+     "low_texture_fraction": 0.074
+    },
+    {
+     "name": "DRV_0002.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": -135.0,
+     "matches": 2523,
+     "gimbal_error_deg": 1.705,
+     "orientation_error_deg": 0.0133,
+     "above_horizon_fraction": 0.648,
+     "low_texture_fraction": 0.129
+    },
+    {
+     "name": "DRV_0003.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": -90.0,
+     "matches": 2533,
+     "gimbal_error_deg": 3.905,
+     "orientation_error_deg": 0.0122,
+     "above_horizon_fraction": 0.637,
+     "low_texture_fraction": 0.13
+    },
+    {
+     "name": "DRV_0004.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": -45.0,
+     "matches": 2691,
+     "gimbal_error_deg": 2.981,
+     "orientation_error_deg": 0.0127,
+     "above_horizon_fraction": 0.662,
+     "low_texture_fraction": 0.162
+    },
+    {
+     "name": "DRV_0005.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": 0.0,
+     "matches": 2769,
+     "gimbal_error_deg": 3.61,
+     "orientation_error_deg": 0.0133,
+     "above_horizon_fraction": 0.664,
+     "low_texture_fraction": 0.277
+    },
+    {
+     "name": "DRV_0006.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": 45.0,
+     "matches": 2990,
+     "gimbal_error_deg": 3.163,
+     "orientation_error_deg": 0.0122,
+     "above_horizon_fraction": 0.667,
+     "low_texture_fraction": 0.2
+    },
+    {
+     "name": "DRV_0007.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": 90.0,
+     "matches": 2999,
+     "gimbal_error_deg": 3.434,
+     "orientation_error_deg": 0.0127,
+     "above_horizon_fraction": 0.661,
+     "low_texture_fraction": 0.14
+    },
+    {
+     "name": "DRV_0008.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": 135.0,
+     "matches": 2923,
+     "gimbal_error_deg": 3.893,
+     "orientation_error_deg": 0.0117,
+     "above_horizon_fraction": 0.667,
+     "low_texture_fraction": 0.109
+    },
+    {
+     "name": "DRV_0009.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": -180.0,
+     "matches": 4758,
+     "gimbal_error_deg": 3.093,
+     "orientation_error_deg": 0.0136,
+     "above_horizon_fraction": 0.056,
+     "low_texture_fraction": 0.003
+    },
+    {
+     "name": "DRV_0010.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": -135.0,
+     "matches": 4754,
+     "gimbal_error_deg": 4.119,
+     "orientation_error_deg": 0.0144,
+     "above_horizon_fraction": 0.028,
+     "low_texture_fraction": 0.004
+    },
+    {
+     "name": "DRV_0011.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": -90.0,
+     "matches": 5042,
+     "gimbal_error_deg": 2.07,
+     "orientation_error_deg": 0.0147,
+     "above_horizon_fraction": 0.111,
+     "low_texture_fraction": 0.003
+    },
+    {
+     "name": "DRV_0012.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": -45.0,
+     "matches": 5119,
+     "gimbal_error_deg": 1.465,
+     "orientation_error_deg": 0.0157,
+     "above_horizon_fraction": 0.078,
+     "low_texture_fraction": 0.003
+    },
+    {
+     "name": "DRV_0013.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": 0.0,
+     "matches": 4956,
+     "gimbal_error_deg": 3.362,
+     "orientation_error_deg": 0.0155,
+     "above_horizon_fraction": 0.088,
+     "low_texture_fraction": 0.001
+    },
+    {
+     "name": "DRV_0014.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": 45.0,
+     "matches": 5017,
+     "gimbal_error_deg": 2.726,
+     "orientation_error_deg": 0.0145,
+     "above_horizon_fraction": 0.111,
+     "low_texture_fraction": 0.002
+    },
+    {
+     "name": "DRV_0015.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": 90.0,
+     "matches": 5290,
+     "gimbal_error_deg": 1.235,
+     "orientation_error_deg": 0.0145,
+     "above_horizon_fraction": 0.083,
+     "low_texture_fraction": 0.0
+    },
+    {
+     "name": "DRV_0016.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": 135.0,
+     "matches": 5183,
+     "gimbal_error_deg": 0.618,
+     "orientation_error_deg": 0.0137,
+     "above_horizon_fraction": 0.083,
+     "low_texture_fraction": 0.005
+    },
+    {
+     "name": "DRV_0017.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": -157.5,
+     "matches": 5818,
+     "gimbal_error_deg": 2.808,
+     "orientation_error_deg": 0.0176,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.017
+    },
+    {
+     "name": "DRV_0018.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": -112.5,
+     "matches": 5374,
+     "gimbal_error_deg": 1.45,
+     "orientation_error_deg": 0.0173,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.018
+    },
+    {
+     "name": "DRV_0019.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": -67.5,
+     "matches": 5600,
+     "gimbal_error_deg": 4.632,
+     "orientation_error_deg": 0.019,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.008
+    },
+    {
+     "name": "DRV_0020.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": -22.5,
+     "matches": 5782,
+     "gimbal_error_deg": 0.888,
+     "orientation_error_deg": 0.0189,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.01
+    },
+    {
+     "name": "DRV_0021.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": 22.5,
+     "matches": 6192,
+     "gimbal_error_deg": 3.963,
+     "orientation_error_deg": 0.0187,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.003
+    },
+    {
+     "name": "DRV_0022.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": 67.5,
+     "matches": 5922,
+     "gimbal_error_deg": 2.067,
+     "orientation_error_deg": 0.018,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.002
+    },
+    {
+     "name": "DRV_0023.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": 112.5,
+     "matches": 5928,
+     "gimbal_error_deg": 1.928,
+     "orientation_error_deg": 0.017,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.012
+    },
+    {
+     "name": "DRV_0024.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": 157.5,
+     "matches": 5651,
+     "gimbal_error_deg": 3.016,
+     "orientation_error_deg": 0.0171,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.019
+    },
+    {
+     "name": "DRV_0025.JPG",
+     "gimbal_pitch_deg": -90.0,
+     "gimbal_yaw_deg": -180.0,
+     "matches": 4797,
+     "gimbal_error_deg": 2.018,
+     "orientation_error_deg": 0.0199,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.005
+    }
+   ],
+   "rings": [
+    {
+     "gimbal_pitch_deg": 10.0,
+     "photos": 8,
+     "median_matches": 2769,
+     "min_matches": 2523,
+     "median_orientation_error_deg": 0.0126,
+     "median_low_texture_fraction": 0.135
+    },
+    {
+     "gimbal_pitch_deg": -25.0,
+     "photos": 8,
+     "median_matches": 5029,
+     "min_matches": 4754,
+     "median_orientation_error_deg": 0.0145,
+     "median_low_texture_fraction": 0.003
+    },
+    {
+     "gimbal_pitch_deg": -60.0,
+     "photos": 8,
+     "median_matches": 5800,
+     "min_matches": 5374,
+     "median_orientation_error_deg": 0.0178,
+     "median_low_texture_fraction": 0.011
+    },
+    {
+     "gimbal_pitch_deg": -90.0,
+     "photos": 1,
+     "median_matches": 4797,
+     "min_matches": 4797,
+     "median_orientation_error_deg": 0.0199,
+     "median_low_texture_fraction": 0.005
+    }
+   ],
+   "warnings": [],
+   "opencv_stitcher": {
+    "ok": true,
+    "seconds": 46.7,
+    "width": 5848,
+    "height": 2925,
+    "empty_fraction": 0.2
+   }
+  },
+  "lac-grand-desert": {
+   "source": {
+    "key": "lac-grand-desert",
+    "title": "Drone sphere Lac Grand Desert 2023",
+    "width_used": 8192,
+    "url": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Drone_sphere_Lac_Grand_Desert_2023.jpg",
+    "page": "https://commons.wikimedia.org/wiki/File:Drone_sphere_Lac_Grand_Desert_2023.jpg",
+    "creator": "Daanvr (own work)",
+    "licence": "CC0 1.0",
+    "sha256": "4db56b6ef871f6e0ab88b7c6ff05edac4e05e2a3d2088dd71524aeaf1badca34"
+   },
+   "derived_set": {
+    "photos": 25,
+    "photo_size": [
+     1344,
+     1008
+    ],
+    "camera": "DJI Mini 3 Pro-like (FC3582: 1/1.3-inch, 6.7 mm, 24 mm equiv., f/1.7)",
+    "rows": [
+     [
+      10.0,
+      8
+     ],
+     [
+      -25.0,
+      8
+     ],
+     [
+      -60.0,
+      8
+     ],
+     [
+      -90.0,
+      1
+     ]
+    ],
+    "gimbal_noise": "1 deg tilt/roll, 2.5 deg yaw (1 sigma)",
+    "exposure_range_stops": 0.5,
+    "seed": 7,
+    "seconds_to_cut": 6.7
+   },
+   "variants": {
+    "full": {
+     "orientation_median_deg": 0.0139,
+     "orientation_max_deg": 0.0203,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 27.97,
+     "psnr_ground_db": 28.55,
+     "ssim": 0.9346,
+     "scored_fraction": 0.586,
+     "matches": 53183,
+     "reprojection_median_px": 0.129,
+     "parallax_model": false,
+     "seconds": 35.8
+    },
+    "gimbal_only": {
+     "orientation_median_deg": 2.6098,
+     "orientation_max_deg": 4.274,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 16.3,
+     "psnr_ground_db": 15.45,
+     "ssim": 0.3509,
+     "scored_fraction": 0.586,
+     "matches": 53190,
+     "reprojection_median_px": null,
+     "parallax_model": false,
+     "seconds": 35.1
+    },
+    "rotation_only": {
+     "orientation_median_deg": 0.0139,
+     "orientation_max_deg": 0.0203,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 27.97,
+     "psnr_ground_db": 28.55,
+     "ssim": 0.9346,
+     "scored_fraction": 0.586,
+     "matches": 53183,
+     "reprojection_median_px": 0.129,
+     "parallax_model": false,
+     "seconds": 36.3
+    },
+    "nearest_seams": {
+     "orientation_median_deg": 0.0139,
+     "orientation_max_deg": 0.0203,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 26.74,
+     "psnr_ground_db": 27.52,
+     "ssim": 0.924,
+     "scored_fraction": 0.586,
+     "matches": 53183,
+     "reprojection_median_px": 0.129,
+     "parallax_model": false,
+     "seconds": 17.0
+    },
+    "feather_blend": {
+     "orientation_median_deg": 0.0139,
+     "orientation_max_deg": 0.0203,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 28.77,
+     "psnr_ground_db": 29.54,
+     "ssim": 0.94,
+     "scored_fraction": 0.586,
+     "matches": 53183,
+     "reprojection_median_px": 0.129,
+     "parallax_model": false,
+     "seconds": 13.4
+    },
+    "no_exposure_comp": {
+     "orientation_median_deg": 0.0139,
+     "orientation_max_deg": 0.0203,
+     "gimbal_median_deg": 2.61,
+     "psnr_db": 24.18,
+     "psnr_ground_db": 24.81,
+     "ssim": 0.9284,
+     "scored_fraction": 0.586,
+     "matches": 53183,
+     "reprojection_median_px": 0.129,
+     "parallax_model": false,
+     "seconds": 39.0
+    }
+   },
+   "outputs": {
+    "panorama": "lac-grand-desert/stitched/lac-grand-desert_360_4096x2048.jpg",
+    "preview": "lac-grand-desert/stitched/lac-grand-desert_preview.jpg",
+    "seams": "lac-grand-desert/stitched/lac-grand-desert_seams.jpg",
+    "planet": "lac-grand-desert/stitched/lac-grand-desert_planet.jpg",
+    "source_reference": "lac-grand-desert/stitched/lac-grand-desert_source_reference.jpg"
+   },
+   "per_photo": [
+    {
+     "name": "DRV_0001.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": -180.0,
+     "matches": 2838,
+     "gimbal_error_deg": 2.578,
+     "orientation_error_deg": 0.0119,
+     "above_horizon_fraction": 0.667,
+     "low_texture_fraction": 0.348
+    },
+    {
+     "name": "DRV_0002.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": -135.0,
+     "matches": 2877,
+     "gimbal_error_deg": 1.705,
+     "orientation_error_deg": 0.0125,
+     "above_horizon_fraction": 0.648,
+     "low_texture_fraction": 0.321
+    },
+    {
+     "name": "DRV_0003.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": -90.0,
+     "matches": 2799,
+     "gimbal_error_deg": 3.905,
+     "orientation_error_deg": 0.0132,
+     "above_horizon_fraction": 0.637,
+     "low_texture_fraction": 0.321
+    },
+    {
+     "name": "DRV_0004.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": -45.0,
+     "matches": 2601,
+     "gimbal_error_deg": 2.981,
+     "orientation_error_deg": 0.0123,
+     "above_horizon_fraction": 0.662,
+     "low_texture_fraction": 0.487
+    },
+    {
+     "name": "DRV_0005.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": 0.0,
+     "matches": 2319,
+     "gimbal_error_deg": 3.61,
+     "orientation_error_deg": 0.0117,
+     "above_horizon_fraction": 0.664,
+     "low_texture_fraction": 0.572
+    },
+    {
+     "name": "DRV_0006.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": 45.0,
+     "matches": 2584,
+     "gimbal_error_deg": 3.163,
+     "orientation_error_deg": 0.0112,
+     "above_horizon_fraction": 0.667,
+     "low_texture_fraction": 0.506
+    },
+    {
+     "name": "DRV_0007.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": 90.0,
+     "matches": 2610,
+     "gimbal_error_deg": 3.434,
+     "orientation_error_deg": 0.0112,
+     "above_horizon_fraction": 0.661,
+     "low_texture_fraction": 0.458
+    },
+    {
+     "name": "DRV_0008.JPG",
+     "gimbal_pitch_deg": 10.0,
+     "gimbal_yaw_deg": 135.0,
+     "matches": 2712,
+     "gimbal_error_deg": 3.893,
+     "orientation_error_deg": 0.0109,
+     "above_horizon_fraction": 0.667,
+     "low_texture_fraction": 0.421
+    },
+    {
+     "name": "DRV_0009.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": -180.0,
+     "matches": 5136,
+     "gimbal_error_deg": 3.093,
+     "orientation_error_deg": 0.0136,
+     "above_horizon_fraction": 0.056,
+     "low_texture_fraction": 0.001
+    },
+    {
+     "name": "DRV_0010.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": -135.0,
+     "matches": 5369,
+     "gimbal_error_deg": 4.119,
+     "orientation_error_deg": 0.0137,
+     "above_horizon_fraction": 0.028,
+     "low_texture_fraction": 0.0
+    },
+    {
+     "name": "DRV_0011.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": -90.0,
+     "matches": 4577,
+     "gimbal_error_deg": 2.07,
+     "orientation_error_deg": 0.0142,
+     "above_horizon_fraction": 0.111,
+     "low_texture_fraction": 0.0
+    },
+    {
+     "name": "DRV_0012.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": -45.0,
+     "matches": 3923,
+     "gimbal_error_deg": 1.465,
+     "orientation_error_deg": 0.0153,
+     "above_horizon_fraction": 0.078,
+     "low_texture_fraction": 0.192
+    },
+    {
+     "name": "DRV_0013.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": 0.0,
+     "matches": 3022,
+     "gimbal_error_deg": 3.362,
+     "orientation_error_deg": 0.0133,
+     "above_horizon_fraction": 0.088,
+     "low_texture_fraction": 0.281
+    },
+    {
+     "name": "DRV_0014.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": 45.0,
+     "matches": 3981,
+     "gimbal_error_deg": 2.726,
+     "orientation_error_deg": 0.0127,
+     "above_horizon_fraction": 0.111,
+     "low_texture_fraction": 0.153
+    },
+    {
+     "name": "DRV_0015.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": 90.0,
+     "matches": 4593,
+     "gimbal_error_deg": 1.235,
+     "orientation_error_deg": 0.0139,
+     "above_horizon_fraction": 0.083,
+     "low_texture_fraction": 0.009
+    },
+    {
+     "name": "DRV_0016.JPG",
+     "gimbal_pitch_deg": -25.0,
+     "gimbal_yaw_deg": 135.0,
+     "matches": 4937,
+     "gimbal_error_deg": 0.618,
+     "orientation_error_deg": 0.0139,
+     "above_horizon_fraction": 0.083,
+     "low_texture_fraction": 0.001
+    },
+    {
+     "name": "DRV_0017.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": -157.5,
+     "matches": 6400,
+     "gimbal_error_deg": 2.808,
+     "orientation_error_deg": 0.017,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.001
+    },
+    {
+     "name": "DRV_0018.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": -112.5,
+     "matches": 6234,
+     "gimbal_error_deg": 1.45,
+     "orientation_error_deg": 0.0167,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.001
+    },
+    {
+     "name": "DRV_0019.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": -67.5,
+     "matches": 5383,
+     "gimbal_error_deg": 4.632,
+     "orientation_error_deg": 0.0186,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.091
+    },
+    {
+     "name": "DRV_0020.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": -22.5,
+     "matches": 4618,
+     "gimbal_error_deg": 0.888,
+     "orientation_error_deg": 0.0198,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.288
+    },
+    {
+     "name": "DRV_0021.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": 22.5,
+     "matches": 4655,
+     "gimbal_error_deg": 3.963,
+     "orientation_error_deg": 0.0203,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.303
+    },
+    {
+     "name": "DRV_0022.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": 67.5,
+     "matches": 5169,
+     "gimbal_error_deg": 2.067,
+     "orientation_error_deg": 0.0173,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.087
+    },
+    {
+     "name": "DRV_0023.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": 112.5,
+     "matches": 6002,
+     "gimbal_error_deg": 1.928,
+     "orientation_error_deg": 0.0171,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.001
+    },
+    {
+     "name": "DRV_0024.JPG",
+     "gimbal_pitch_deg": -60.0,
+     "gimbal_yaw_deg": 157.5,
+     "matches": 6228,
+     "gimbal_error_deg": 3.016,
+     "orientation_error_deg": 0.0167,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.0
+    },
+    {
+     "name": "DRV_0025.JPG",
+     "gimbal_pitch_deg": -90.0,
+     "gimbal_yaw_deg": -180.0,
+     "matches": 4799,
+     "gimbal_error_deg": 2.018,
+     "orientation_error_deg": 0.0196,
+     "above_horizon_fraction": 0.0,
+     "low_texture_fraction": 0.001
+    }
+   ],
+   "rings": [
+    {
+     "gimbal_pitch_deg": 10.0,
+     "photos": 8,
+     "median_matches": 2661,
+     "min_matches": 2319,
+     "median_orientation_error_deg": 0.0118,
+     "median_low_texture_fraction": 0.44
+    },
+    {
+     "gimbal_pitch_deg": -25.0,
+     "photos": 8,
+     "median_matches": 4585,
+     "min_matches": 3022,
+     "median_orientation_error_deg": 0.0138,
+     "median_low_texture_fraction": 0.005
+    },
+    {
+     "gimbal_pitch_deg": -60.0,
+     "photos": 8,
+     "median_matches": 5692,
+     "min_matches": 4618,
+     "median_orientation_error_deg": 0.0172,
+     "median_low_texture_fraction": 0.044
+    },
+    {
+     "gimbal_pitch_deg": -90.0,
+     "photos": 1,
+     "median_matches": 4799,
+     "min_matches": 4799,
+     "median_orientation_error_deg": 0.0196,
+     "median_low_texture_fraction": 0.001
+    }
+   ],
+   "warnings": [],
+   "opencv_stitcher": {
+    "ok": true,
+    "seconds": 40.8,
+    "width": 5843,
+    "height": 2814,
+    "empty_fraction": 0.17
+   }
+  }
+ }
+}

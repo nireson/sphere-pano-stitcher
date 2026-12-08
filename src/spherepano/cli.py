@@ -1,4 +1,4 @@
-"""Command line: ``sphere-pano scan | stitch | demo | view``."""
+"""Command line: ``sphere-pano scan | stitch | demo | fetch | derive | real | view``."""
 
 from __future__ import annotations
 
@@ -283,6 +283,131 @@ def cmd_demo(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_fetch(args: argparse.Namespace) -> int:
+    from . import materials
+
+    if args.list:
+        for m in materials.MATERIALS.values():
+            print(f"{m.key:<18} {m.title}  ({m.licence}, {m.creator}, {m.bytes / 1e6:.1f} MB)\n{'':<18} {m.page}")
+        return 0
+    try:
+        materials.fetch(args.scene, args.dir)
+    except materials.HashMismatchError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 3
+    except KeyError as e:
+        print(f"error: {e.args[0]}", file=sys.stderr)
+        return 2
+    except OSError as e:  # network failures, HTTP errors after retries, disk errors
+        print(f"error: download failed: {e}", file=sys.stderr)
+        return 4
+    return 0
+
+
+def cmd_derive(args: argparse.Namespace) -> int:
+    from . import derive
+
+    if not os.path.isfile(args.source):
+        print(f"No such file: {args.source}", file=sys.stderr)
+        return 2
+    if not _writable(args.out):
+        return 2
+    try:
+        src = derive.Source.load(args.source, args.source_width, title=args.title or os.path.basename(args.source))
+    except ValueError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 2
+    st = derive.DeriveSettings(
+        photo_width=args.photo_width, seed=args.seed, drift_m=args.drift, altitude_m=args.altitude
+    )
+    n = sum(c for _, c in st.rows)
+    drift = f", {args.drift:g} m drift at {args.altitude:g} m (flat-ground approximation)" if args.drift else ""
+    print(
+        f"Cutting {n} frames ({st.photo_width} px, seed {st.seed}{drift}) from {src.W} x {src.H} -> {_show(args.out)}"
+    )
+    derive.write_set(src, args.out, st)
+    print(
+        "Frames cut from a stitched panorama, not a raw drone capture. True poses: "
+        + _show(os.path.join(args.out, "truth.json"))
+    )
+    print(f"Stitch them with:  uv run sphere-pano stitch {_show(args.out)}")
+    return 0
+
+
+def cmd_real(args: argparse.Namespace) -> int:
+    import json
+    import shlex
+
+    from . import materials, real
+
+    keys = args.scene or list(materials.MATERIALS)
+    unknown = [k for k in keys if k not in materials.MATERIALS]
+    if unknown:
+        print(f"Unknown scene(s) {', '.join(unknown)}; known: {', '.join(materials.MATERIALS)}", file=sys.stderr)
+        return 2
+    if not _writable(args.out):
+        return 2
+    try:
+        paths = materials.fetch(keys, args.materials, log=lambda m: print("  " + m))
+    except materials.HashMismatchError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 3
+    except OSError as e:
+        print(f"error: could not get the source panoramas: {e}", file=sys.stderr)
+        return 4
+    scenes = {}
+    for key, path in zip(keys, paths, strict=True):
+        print(f"\n=== {key}: derived set cut from '{materials.MATERIALS[key].title}' (CC0, Wikimedia Commons)")
+        scenes[key] = real.run_scene(
+            key,
+            path,
+            args.out,
+            width=args.width,
+            photo_width=args.photo_width,
+            source_width=args.source_width,
+            seed=args.seed,
+            compare=args.compare,
+            parallax_test=args.parallax_test and key == keys[0],
+            opencv=not args.no_opencv,
+            log=lambda m: print(m, flush=True),
+        )
+    command = "uv run sphere-pano real " + " ".join(shlex.quote(a) for a in (args.argv or []))
+    settings = {
+        "width": args.width,
+        "photo_width": args.photo_width,
+        "source_width": args.source_width,
+        "seed": args.seed,
+        "compare": args.compare,
+        "parallax_test": args.parallax_test,
+    }
+    results_path = args.results or os.path.join(args.out, "real-results.json")
+    doc = real.write_results(results_path, scenes, command.strip(), settings)
+    print(f"\n  {'scene':<18}{'orientation':>14}{'gimbal':>9}{'PSNR':>9}{'SSIM':>8}{'matches':>9}")
+    for key, sc in scenes.items():
+        f = sc["variants"]["full"]
+        print(
+            f"  {key:<18}{f['orientation_median_deg']:>10.3f} deg{f['gimbal_median_deg']:>7.2f}°"
+            f"{f['psnr_db']:>7.1f}dB{f['ssim']:>8.3f}{f['matches']:>9,}"
+        )
+    print(f"\nResults: {_show(results_path)}  (scores are an upper bound: see the 'about' field)")
+    status = 0
+    if args.check:
+        with open(args.check) as fh:
+            ref = json.load(fh)
+        problems = real.compare_results(doc, ref)
+        if problems:
+            print(f"\nDiffers from {args.check} beyond the stated tolerance:", file=sys.stderr)
+            for p in problems[:40]:
+                print("  " + p, file=sys.stderr)
+            status = 1
+        else:
+            print(f"Matches {args.check} within tolerance {real.TOLERANCE}.")
+    for p in real.sanity_problems(doc):
+        print(f"error: {p}", file=sys.stderr)
+        status = 1
+    return status
+
+
 def cmd_view(args: argparse.Namespace) -> int:
     from .viewer import serve
 
@@ -315,6 +440,7 @@ def build_parser() -> argparse.ArgumentParser:
             "  sphere-pano scan /Volumes/SDCARD/DCIM            list the panorama sets on a card\n"
             "  sphere-pano stitch /Volumes/SDCARD/DCIM -o out   stitch every set found\n"
             "  sphere-pano demo --compare                       synthetic shoot, stitched and scored\n"
+            "  sphere-pano real --compare                       real CC0 drone spheres: cut, stitch, score\n"
             "  sphere-pano view out/pano_..._360_8192x4096.jpg  open a result in the WebGL viewer"
         ),
     )
@@ -398,6 +524,62 @@ def build_parser() -> argparse.ArgumentParser:
     )
     d.set_defaults(func=cmd_demo)
 
+    fe = sub.add_parser(
+        "fetch",
+        help="download the CC0 source panoramas used by `real` and check their hashes",
+        description="Download the CC0 drone panoramas from Wikimedia Commons, one at a time, and check SHA-1/SHA-256.",
+    )
+    fe.add_argument("--scene", action="append", help="only this scene (repeatable; default all)")
+    fe.add_argument("--dir", default=None, help="where to put them (default: ./materials or $SPHERE_PANO_MATERIALS)")
+    fe.add_argument("--list", action="store_true", help="list the sources and exit")
+    fe.set_defaults(func=cmd_fetch)
+
+    dv = sub.add_parser(
+        "derive",
+        help="cut a drone-style shot set from any equirectangular panorama",
+        description=(
+            "Cut a seeded drone-style shot set (DJI-style sphere pattern, Mini 3 Pro-like lens, gimbal noise, "
+            "per-shot exposure) from a 2:1 equirectangular panorama. The frames are cut from a stitched "
+            "panorama, not a raw drone capture; their true poses go to truth.json."
+        ),
+    )
+    dv.add_argument("source", help="a 2:1 equirectangular JPEG")
+    dv.add_argument("out", help="folder for the frames")
+    dv.add_argument("--photo-width", type=_int_in(160, 4032), default=1344, help="frame width (default 1344)")
+    dv.add_argument("--source-width", type=_int_in(512), default=None, help="downscale the source first")
+    dv.add_argument("--seed", type=int, default=7, help="random seed (default 7)")
+    dv.add_argument("--drift", type=_float_in(0, 5), default=0.0, help="drift between shots in metres (default 0)")
+    dv.add_argument("--altitude", type=_float_in(2, 1000), default=100.0, help="height above ground, m (default 100)")
+    dv.add_argument("--title", default=None, help="source title to record in each frame's XMP")
+    dv.set_defaults(func=cmd_derive)
+
+    rl = sub.add_parser(
+        "real",
+        help="cut derived sets from real CC0 drone spheres, stitch them and score them against the source",
+        description=(
+            "For each scene: fetch the CC0 source panorama (hash-checked), cut a seeded derived shot set, stitch "
+            "it, and score it against the source (PSNR/SSIM on the photographed area without the filled zenith "
+            "and nadir, orientation error against the cut poses). Writes images and a results JSON."
+        ),
+    )
+    rl.add_argument("--scene", action="append", help="eyrieux, crotte or lac-grand-desert (repeatable; default all)")
+    rl.add_argument("--materials", default=None, help="folder with the source panoramas (default ./materials)")
+    rl.add_argument("-o", "--out", default="real-output", help="output folder (default real-output)")
+    rl.add_argument("--results", default=None, help="results JSON path (default <out>/real-results.json)")
+    rl.add_argument("--width", type=_int_in(512, 8192), default=4096, help="panorama width (default 4096)")
+    rl.add_argument("--photo-width", type=_int_in(160, 4032), default=1344, help="derived frame width (default 1344)")
+    rl.add_argument("--source-width", type=_int_in(512), default=None, help="downscale the source first (CI uses 4096)")
+    rl.add_argument("--seed", type=int, default=7, help="random seed for the derived sets (default 7)")
+    rl.add_argument("--compare", action="store_true", help="also run the ablations and OpenCV's stitcher")
+    rl.add_argument("--no-opencv", action="store_true", help="skip OpenCV's stitcher in --compare (it is slow)")
+    rl.add_argument(
+        "--parallax-test",
+        action="store_true",
+        help="on the first scene, add a low-altitude drift test (flat-ground approximation)",
+    )
+    rl.add_argument("--check", default=None, help="compare with a committed results JSON; exit 1 if outside tolerance")
+    rl.set_defaults(func=cmd_real)
+
     v = sub.add_parser("view", help="open a 360 JPEG in the local WebGL viewer")
     v.add_argument("path", help="an equirectangular JPEG")
     v.add_argument(
@@ -416,6 +598,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         with contextlib.suppress(ValueError, OSError):
             reconfigure(line_buffering=True)
     args = build_parser().parse_args(argv)
+    args.argv = list(sys.argv[2:] if argv is None else argv[1:])
     return int(args.func(args))
 
 

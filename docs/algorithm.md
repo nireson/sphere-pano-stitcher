@@ -86,7 +86,7 @@ more than a few seconds apart are dropped first, because clouds move.
 *Code: [`photometric.py`](../src/spherepano/photometric.py).*
 
 Drones auto-expose
-every frame, sometimes stops apart. A robust linear least-squares fit over the overlaps solves
+every frame, sometimes stops apart. A linear least-squares fit with a Cauchy loss over the overlaps solves
 per-photo exposure, per-channel white balance and a shared radial vignetting curve in linear light,
 with the EXIF exposure as a prior.
 

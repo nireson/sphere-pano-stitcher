@@ -103,3 +103,28 @@ def test_repeated_small_group_warnings_are_collapsed(shoot, tmp_path: Path, caps
     assert main(["scan", str(tmp_path)]) == 0
     out = capsys.readouterr().out
     assert "3 groups: Only 1 photo(s)" in out
+
+
+def test_real_material_commands_fail_plainly(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["fetch", "--list"]) == 0
+    assert "commons.wikimedia.org" in capsys.readouterr().out
+    assert main(["derive", str(tmp_path / "nope.jpg"), str(tmp_path / "o")]) == 2
+    assert "No such file" in capsys.readouterr().err
+    not_pano = tmp_path / "square.jpg"
+    import cv2
+    import numpy as np
+
+    cv2.imwrite(str(not_pano), np.zeros((64, 64, 3), np.uint8))
+    assert main(["derive", str(not_pano), str(tmp_path / "o")]) == 2
+    assert "not a 2:1" in capsys.readouterr().err
+    assert main(["real", "--scene", "atlantis", "-o", str(tmp_path / "r")]) == 2
+    assert "Unknown scene" in capsys.readouterr().err
+
+
+def test_derive_command_cuts_a_scannable_set(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    fixture = Path(__file__).parent / "data" / "eyrieux_2048x1024.jpg"
+    out = tmp_path / "set"
+    assert main(["derive", str(fixture), str(out), "--photo-width", "200", "--drift", "0.3"]) == 0
+    assert "not a raw drone capture" in capsys.readouterr().out
+    r = scan([str(out)])
+    assert len(r.sets) == 1 and len(r.sets[0].photos) == 25 and (out / "truth.json").exists()

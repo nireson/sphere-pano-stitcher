@@ -53,6 +53,7 @@ class Options:
     log_blend: bool = True
     seam_mode: str = "graphcut"  # "graphcut", or "nearest" (nearest photo centre, for comparisons)
     blend_mode: str = "multiband"  # "multiband", or "feather" (edge-weighted average, no seams)
+    exposure_comp: bool = True  # False: no exposure/white-balance/vignetting correction (for comparisons)
     include_gps: bool = False  # copy the first photo's GPS position into the output EXIF
     debug: bool = False  # also write a seam-map overlay
     name: str | None = None
@@ -131,7 +132,10 @@ def stitch(
     # ---- alignment and exposure
     al, cache = align(photos, use_parallax=opt.parallax, progress=prog, log=log, solve=opt.bundle_adjust)
     prog("Balancing exposure", 0.0)
-    ph: Photometric = photometric.estimate(photos, al, cache["thumbs"], log=log)
+    if opt.exposure_comp:
+        ph: Photometric = photometric.estimate(photos, al, cache["thumbs"], log=log)
+    else:
+        ph = Photometric.identity(len(photos), al)
 
     # ---- geometry
     native = 2 * math.pi * al.f

@@ -25,3 +25,28 @@ jobs:
         run: uv run pytest
       - name: Demo (synthetic end-to-end run)
         run: uv run sphere-pano demo --out demo-output --width 1024 --photo-width 400
+
+  real-material:
+    # The real-photo path at low resolution: fetch one CC0 drone sphere from Wikimedia Commons
+    # (7.5 MB, hash-checked, cached between runs), cut a derived set, stitch it and score it
+    # against the source. `sphere-pano real` exits non-zero if bundle adjustment fails to beat the
+    # gimbal angles or the stitch scores under 20 dB against the source.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install
+        run: uv sync --locked
+      - name: Cache source panoramas
+        uses: actions/cache@v4
+        with:
+          path: materials
+          key: materials-${{ hashFiles('src/spherepano/materials.py') }}
+      - name: Fetch (hash-checked)
+        run: python3 scripts/fetch_materials.py --scene eyrieux
+      - name: Derive, stitch and score at low resolution
+        run: >
+          uv run sphere-pano real --scene eyrieux --source-width 4096 --photo-width 672 --width 2048
+          -o real-output --results real-output/real-results-ci.json
