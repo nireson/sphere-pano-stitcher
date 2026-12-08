@@ -12,7 +12,13 @@ classical computer vision throughout, with no ML models.
 
 <img src="docs/demo.webp" width="800" alt="The WebGL viewer: looking around a stitched synthetic panorama, then swooping into the little-planet view and back">
 
-*The bundled viewer showing a stitched synthetic panorama. Regenerate with `scripts/make_demo.sh`.*
+*The bundled viewer showing a default `sphere-pano stitch` of the synthetic shoot. Regenerate with
+`scripts/make_demo.sh`.*
+
+I shoot sphere panoramas with a drone, and the quick stitchers I tried treat a shoot like that as a
+camera spinning in place. A drone isn't one: it drifts in the wind between shots, and that drift
+misregisters the ground. This pipeline solves for it, and the demo below measures how much that
+matters against a scene where the right answer is known.
 
 ## Results on a synthetic shoot with known ground truth
 
@@ -25,9 +31,9 @@ stitches the photos and scores the result against the scene rendered directly.
 
 | | Orientation error (median) | PSNR, ground | PSNR, all photographed pixels |
 |---|---|---|---|
-| Gimbal angles only, no bundle adjustment | 2.12° | 20.3 dB | 21.1 dB |
-| Bundle adjustment, rotation-only camera model | 0.119° | 31.9 dB | 32.5 dB |
-| **Full pipeline (rotation + drift model)** | **0.027°** | **34.0 dB** | **34.0 dB** |
+| Gimbal angles only, no bundle adjustment | 2.12° | 20.3 dB | 21.0 dB |
+| Bundle adjustment, rotation-only camera model | 0.119° | 31.9 dB | 32.3 dB |
+| **Full pipeline (rotation + drift model)** | **0.027°** | **34.0 dB** | **33.7 dB** |
 
 From [`docs/results.json`](docs/results.json). Matching uses exact nearest neighbours and a seeded
 MAGSAC++, so `uv run sphere-pano demo --compare` gives these same numbers on every run on my Mac.
@@ -39,19 +45,23 @@ Results (full pipeline)
   reprojection error      median 0.58 px, rms 0.92 px over 3480 matches
   orientation error       median 0.027 deg, max 0.061 deg (gimbal angles: 2.12 deg, 77x better)
   drift model             chosen; positions of the 15 ground-facing photos within 5 cm rms (true drift 31 cm rms)
-  PSNR vs. ground truth   34.0 dB photographed area, 34.0 dB ground
+  PSNR vs. ground truth   33.7 dB photographed area, 34.0 dB ground
 ```
 
 The drift model is chosen automatically because it lowers the reprojection error, and it recovers
 the positions of the 15 ground-facing photos to a few centimetres.
+
+<img src="docs/orientation-error.svg" width="760" alt="Orientation error per photo on a log scale: gimbal angles around 0.5 to 5 degrees, bundle-adjusted orientations around 0.01 to 0.06 degrees">
 
 | Stitched output | Ground truth (same frame, same tone curve) |
 |---|---|
 | ![Stitched equirectangular panorama of the synthetic scene](docs/synthetic-equirect.jpg) | ![The synthetic scene rendered directly](docs/synthetic-ground-truth.jpg) |
 
 No photo covers the sky more than about 45° above the horizon, as on a real drone shoot, so the
-smooth dome at the top of the stitched image (above the last clouds) is filled in, not recovered.
-That region is left out of the scores.
+clear dome at the top of the stitched image is filled in, not recovered. The clouds fade out over
+the last 10° below that edge, along an irregular front, instead of stopping on one straight line.
+The filled region is left out of the scores, which is also why the truth on the right has clouds
+up to the zenith and the stitch doesn't.
 
 ### Compared with OpenCV's stock stitcher
 
@@ -68,19 +78,38 @@ sphere. Nothing in it can be loaded into a 360 viewer, which is why there is no 
 
 ### What modelling drift fixes
 
-Zoomed 3×, with error maps (absolute difference from the truth, amplified 6×):
+At the default 0.4 m of drift the gap is about 2 dB on the ground. It grows with the drift. This
+sweep renders the same shoot with the drone wandering further each time and stitches it with both
+camera models:
 
-![Ground truth, rotation-only stitch and drift-model stitch of the same patch of road, with error maps and a colour scale](docs/drift-crop.jpg)
+<img src="docs/drift-sweep.svg" width="760" alt="Line charts: as drift grows from 0 to 1.5 m, the rotation-only stitch falls from 34.1 to 25.9 dB ground PSNR and its orientation error rises from 0.036 to 0.411 degrees, while the drift model stays at 33.6 to 34.2 dB and 0.027 to 0.036 degrees">
+
+| Drift (largest offset) | Rotation-only: ground PSNR, orientation error | Drift model: ground PSNR, orientation error |
+|---|---|---|
+| 0 m (perfect hover) | 34.1 dB, 0.036° | 34.1 dB, 0.036° |
+| 0.4 m (demo default) | 31.9 dB, 0.119° | 34.0 dB, 0.027° |
+| 0.8 m | 29.0 dB, 0.237° | 33.6 dB, 0.029° |
+| 1.5 m | 25.9 dB, 0.411° | 34.2 dB, 0.033° |
+
+With no drift the two models give the same result, because the drift model isn't chosen. With
+drift, a rotation-only solve can't explain the ground parallax, so it bends every orientation a
+little to split the difference and the ground lands in the wrong place. Here is the patch of road
+where that is worst, from the 1.5 m run, zoomed 3×, with error maps:
+
+![Ground truth, rotation-only stitch and drift-model stitch of the same patch of road at 1.5 m drift: the rotation-only road sits visibly higher, and its error map lights up along every edge](docs/drift-crop.jpg)
+
+The graph-cut seams hide most of this from a casual look: they route around the places where the
+photos disagree, so you get a road that is in the wrong place rather than a doubled one. The error
+maps show it plainly.
 
 ## Why I built this
 
-I shoot sphere panoramas with a drone. Most quick stitchers treat a shoot like that as a camera
-spinning in place and feather every photo into its neighbours. On drone sets that leaves doubled
-trees and broken roads on the ground, brightness bands between frames, a line where the image wraps
-around, and a smeared patch over the zenith. Each of those has a known cause and a known fix in the
-computer-vision literature, so I wrote a pipeline that deals with them one at a time. The most
-unusual part is that it models the drone's drift in the wind between shots instead of assuming it
-holds still. That drift is a major source of doubling on the ground, as the figure above shows.
+Quick stitchers feather every photo of a drone set into its neighbours as if the camera had spun
+in place. That leaves misregistered ground, brightness bands between frames, a line where the
+image wraps around, and a smeared patch over the zenith. Each of those has a known cause and a
+known fix in the computer-vision literature (the references are at the end of
+[docs/algorithm.md](docs/algorithm.md)), so I wrote a pipeline that deals with them one at a time.
+The part that goes beyond the textbook recipe is the drift model above.
 
 It works with DJI sphere panoramas (it reads the `drone-dji` XMP metadata DJI writes into every
 frame) and with any photo set that carries the same gimbal yaw/pitch/roll tags.
@@ -95,7 +124,7 @@ gh repo clone nireson/sphere-pano-stitcher && cd sphere-pano-stitcher
 uv sync
 
 uv run pytest                     # unit + end-to-end tests (about 25-40 s)
-uv run sphere-pano demo           # synthetic shoot -> stitch -> accuracy report (about 20 s)
+uv run sphere-pano demo           # synthetic shoot -> stitch -> accuracy report (about 25 s)
 uv run sphere-pano demo --compare # also gimbal-only, rotation-only and OpenCV's stitcher (about 50 s)
 uv run sphere-pano view demo-output/stitched/synthetic_360_2048x1024.jpg   # WebGL 360 viewer
 ```
@@ -142,7 +171,7 @@ flowchart LR
 3. **Bundle adjustment.** My own Levenberg-Marquardt solver on SO(3) with analytic Jacobians
    (checked against finite differences in the tests) and a Cauchy loss. It solves a rotation per
    photo, the focal length, two distortion terms and, when it lowers the error, each photo's
-   camera centre plus the height of a ground plane, which is what removes drift doubling.
+   camera centre plus the height of a ground plane, which is what removes the drift error.
 4. **Photometry.** Per-photo exposure, white balance and a shared vignetting curve, fitted in
    linear light over the overlaps.
 5. **Seams.** Alpha-expansion graph cuts on a periodic equirect grid, weighted by true edge length
@@ -155,9 +184,12 @@ flowchart LR
 
 ![Graph-cut seams: each photo's region tinted a different colour, seams in white](docs/seams.jpg)
 
-Every stitch also writes a little-planet render:
+*Each colour is the photo that supplied that region; the white lines are the graph-cut seams.
+Written by `stitch --debug`.*
 
-<img src="docs/synthetic-planet.jpg" width="420" alt="Little-planet render of the stitched synthetic panorama">
+| Little-planet render (written with every stitch) | The viewer |
+|---|---|
+| <img src="docs/synthetic-planet.jpg" width="400" alt="Little-planet render of the stitched synthetic panorama"> | <img src="docs/viewer.jpg" width="400" alt="The WebGL viewer showing the stitched panorama with its toolbar"> |
 
 **The viewer** ([`viewer/index.html`](src/spherepano/viewer/index.html)) is one static HTML file
 using plain WebGL 2, with no dependencies. A single fragment shader casts a ray per pixel through a
@@ -167,17 +199,25 @@ folder around it.
 
 ## Performance
 
-Measured on an M-series Mac with the synthetic set (23 photos, 640 × 480 px):
+Measured on an M-series Mac (wall time and peak resident memory from `/usr/bin/time -l`):
 
-| Run | Wall time | Peak memory |
-|---|---|---|
-| `demo` (render + stitch at 2,048 px + score) | about 22 s | 1.8 GB |
-| `demo --compare` (four stitches) | about 49 s | 2.0 GB |
-| `stitch --width 8192` | about 27 s | 5.2 GB |
+| Run | Photos | Wall time | Peak memory |
+|---|---|---|---|
+| `demo` (render + stitch at 2,048 px + score) | 23 × 0.3 MP | about 22 s | 1.8 GB |
+| `demo --compare` (three stitches + OpenCV) | 23 × 0.3 MP | about 49 s | 2.0 GB |
+| `stitch --width 8192` | 23 × 0.3 MP | about 27 s | 5.2 GB |
+| `stitch --width 8192` | **23 × 12 MP** (4000 × 3000) | **about 32 s** | **7.5 GB** |
 
-Native-resolution output of a real 12 MP set is about 17,000 × 8,700 px and needs roughly 18 GB of
-RAM, so the output width is capped automatically on machines with less memory. I haven't timed a
-12 MP set for this page, because the only ones I have are my own geotagged flights.
+The 12 MP row is the same synthetic shoot rendered at 4000 × 3000 px with the drift on
+(`synthetic.write_shoot(width=4000, height=3000, drift_m=0.4)`), so it's still synthetic, but the
+photos are full size and the matching, alignment, seams and blend run on 12 MP inputs. It aligned
+all 23 photos with the drift model at a median reprojection error of 1.7 px. Rendering that shoot
+takes about 6 minutes on one core and 0.6 GB, because the scene is ray-cast per pixel; that is a
+cost of the demo, not of stitching. The machine was running other jobs at the same time, so treat
+the times as upper bounds.
+
+Native-resolution output of a 12 MP set is about 17,300 × 8,650 px and needs roughly 18 GB of
+RAM, so the output width is capped automatically on machines with less memory.
 
 ## Where this is useful
 
@@ -194,15 +234,28 @@ Adapting it for other drones mostly means reading their gimbal metadata in
 [`metadata.py`](src/spherepano/metadata.py). Everything downstream only needs a rough orientation
 per photo.
 
+### Putting a result on a web page
+
+The viewer is one static HTML file that loads the image named in `?src=`. Copy
+[`src/spherepano/viewer/index.html`](src/spherepano/viewer/index.html) next to the panorama on
+any static host (GitHub Pages, S3, a plain web server) and embed it:
+
+```html
+<iframe src="/tour/index.html?src=pano_8192x4096.jpg"
+        width="100%" height="480" style="border:0" allowfullscreen
+        title="360° view of the site"></iframe>
+```
+
 ### Working with me on this kind of thing
 
-If you have drone or 360 imagery that needs stitching, here is what a job usually looks like. I'd
-need the raw frames straight off the card, with their metadata intact, and a note on the drone
-model. You'd get GPano-tagged equirect JPEGs that any 360 host accepts, little-planet renders, a
-copy of the viewer you can put on a static site, and a batch script for future flights. The usual
-adaptations are reading another manufacturer's gimbal metadata, branding the viewer, and tuning
-the sky fill or tone for a particular look. You can find me through my GitHub profile,
-[@nireson](https://github.com/nireson).
+If you have drone or 360 imagery that needs stitching, here is what a job usually looks like. You
+send the raw frames straight off the card, with their metadata intact, and tell me the drone
+model. The stitch itself is quick (about 32 s at 8192 px for the 23-frame 12 MP synthetic set
+above, on a laptop), so most of the time goes into checking the result and tuning it. You get GPano-tagged equirect JPEGs that any 360 host accepts, little-planet renders, the
+viewer set up on your site with an embed like the one above, and a batch script for future
+flights. The usual adaptations are reading another manufacturer's gimbal metadata, branding the
+viewer, and tuning the sky fill or tone for a particular look. You can find me through my GitHub
+profile, [@nireson](https://github.com/nireson).
 
 ## Architecture and stack
 
@@ -237,7 +290,12 @@ tests/            geometry, BA convergence + Jacobian checks, round trip, end to
 
 ## Tests
 
-`uv run pytest` covers:
+`uv run pytest` runs 63 tests in about 25-40 s on an M-series Mac. CI runs ruff, the tests and the
+demo on Ubuntu, and I run the same checks on macOS locally.
+
+<details>
+<summary>What the tests cover</summary>
+
 
 * rotation and projection math (yaw/pitch/roll and SO(3) round trips, the left Jacobian, lens
   distortion inverse, pixel/direction and equirect round trips);
@@ -256,10 +314,11 @@ tests/            geometry, BA convergence + Jacobian checks, round trip, end to
 * CLI argument checks (bad widths, out-of-range values, missing paths, duplicate photos, too few
   photos, a `view` target that is not a JPEG);
 * the viewer server (only the requested file is served, busy ports fall back to a free one) and a
-  check that the viewer's CSS cannot keep a hidden overlay on screen.
+  check that the viewer's CSS cannot keep a hidden overlay on screen;
+* the default tone curve keeping white clouds white, an unwritable output folder giving a plain
+  error, and repeated scan warnings being collapsed into one line.
 
-The suite takes about 25-40 s on an M-series Mac. CI runs ruff, the tests and the demo on Ubuntu.
-I run the same checks on macOS locally.
+</details>
 
 ## Limitations
 
@@ -269,13 +328,20 @@ I run the same checks on macOS locally.
   double.
 * The sky above the top row of photos is invented by the fill: the clear-sky colour around it,
   continued with the sky's own gradient. That looks right for clear or evenly overcast skies. Under
-  broken cloud the dome is plainly cloudless, and the clouds fade out at the coverage edge.
+  broken cloud the dome is plainly cloudless, and the clouds thin out over the last 10° of
+  coverage. The sky prior's thresholds were tuned on the synthetic sky; I haven't checked them on
+  sunset or heavy overcast.
 * A partial set (dropped frames, an interrupted shoot) leaves its missing sector black, with a
   warning. I'd rather show the gap than invent half a landscape.
 * The scores above come from a synthetic scene. It has drift, noise and exposure changes, but no
   moving water, lens flare, rolling shutter or trees in the wind.
-* Native-resolution output of a 12 MP set is about 17,000 x 8,700 px and needs roughly 18 GB of
-  RAM. The output width is capped automatically on machines with less memory.
+* Native-resolution output of a 12 MP set is about 17,300 × 8,650 px and needs roughly 18 GB of
+  RAM. The output width is capped automatically on machines with less memory. The 12 MP timing
+  above is from a synthetic set; I haven't published a real one because my own flights are
+  geotagged.
+* By default the output is normalised to a mid-grey key and then lifted so highlights reach white.
+  That suits most skies; `--keep-exposure` keeps the photos' own brightness instead, and `--ev`
+  shifts either one.
 * The viewer loads the whole image as one texture and downsizes anything wider than the GPU's
   texture limit (often 16,384 px). Use the `*_preview.jpg` for sharing on the web.
 
