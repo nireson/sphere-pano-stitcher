@@ -105,3 +105,19 @@ def test_partial_set_does_not_drag_black_into_the_sky() -> None:
     filled_cap = out[lat > 50]
     assert filled_cap.mean(-1).min() >= covered_sky.mean(-1).min() - 0.02
     assert info.get("left_black_fraction", 0) > 0  # the gap itself is reported, not invented
+
+
+def test_thin_gaps_are_filled_and_a_missing_sector_stays_black() -> None:
+    """A sliver between photos is filled; a whole missing frame is left black, not smeared."""
+    H, W = 256, 512
+    pano = np.full((H, W, 3), 0.3, np.float32)
+    cov = np.ones((H, W), np.float32)
+    cov[100:160, 60:120] = 0  # a missing frame: ~42 deg wide, ~42 deg tall
+    cov[100:160, 120:400] = 1
+    cov[128:130, 120:400] = 0  # a 1.4 deg sliver touching it
+    pano[cov < 0.5] = 0
+    out, info = fill_holes(pano, cov, log=lambda _m: None)
+    assert np.allclose(out[128:130, 150:390], 0.3, atol=0.02)  # sliver filled from its neighbours
+    assert (out[105:155, 65:115] == 0).all()  # sector left black
+    assert info["gaps_filled"] >= 1
+    assert 0.02 < info["left_black_fraction"] < 0.04

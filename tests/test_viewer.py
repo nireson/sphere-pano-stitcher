@@ -28,6 +28,10 @@ def test_serves_only_requested_file(tmp_path: Path) -> None:
             assert b"<html" in resp.read().lower()
         with urllib.request.urlopen(base + "/pano.jpg") as resp:
             assert resp.read() == pano.read_bytes()
+        head = urllib.request.Request(base + "/pano.jpg", method="HEAD")
+        with urllib.request.urlopen(head) as resp:  # curl -I and link checkers
+            assert resp.status == 200 and resp.headers["Content-Length"] == str(pano.stat().st_size)
+            assert resp.read() == b""
         for other in ("/DJI_0001.JPG", "/subdir/"):
             with pytest.raises(urllib.error.HTTPError) as err:
                 urllib.request.urlopen(base + other)

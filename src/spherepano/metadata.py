@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import mmap
 import os
 import re
 from collections.abc import Callable, Iterable
@@ -146,6 +147,37 @@ def parse_time(s: str | None) -> tuple[float | None, str | None]:
     return None, None
 
 
+def jpeg_is_complete(path: str) -> bool:
+    """True when the main image's compressed data ends with an EOI marker.
+
+    An interrupted card copy leaves a JPEG that most decoders still open, with the missing rows
+    filled grey; stitching that would paste a grey block into the panorama. The marker segments
+    are walked up to the first start-of-scan (so an EXIF thumbnail's own EOI doesn't count), and
+    then an EOI must follow. Entropy-coded data can't contain 0xFFD9, so this is exact."""
+    try:
+        with open(path, "rb") as fh, mmap.mmap(fh.fileno(), 0, access=mmap.ACCESS_READ) as mm:
+            n, pos = len(mm), 2
+            while pos + 4 <= n:
+                if mm[pos] != 0xFF:
+                    return False
+                marker = mm[pos + 1]
+                if marker == 0xFF:  # fill byte
+                    pos += 1
+                    continue
+                if marker in (0xD8, 0x01) or 0xD0 <= marker <= 0xD7:  # no length field
+                    pos += 2
+                    continue
+                if marker == 0xD9:
+                    return False  # EOI before any image data
+                seg = int.from_bytes(mm[pos + 2 : pos + 4], "big")
+                if marker == 0xDA:  # start of scan: the image data follows
+                    return mm.find(b"\xff\xd9", pos + 2 + seg) >= 0
+                pos += 2 + seg
+            return False
+    except (OSError, ValueError):
+        return False
+
+
 def read_photo(path: str) -> Photo | Rejected:
     name = os.path.basename(path)
     if os.path.splitext(name)[1].lower() not in JPEG_EXT:
@@ -158,6 +190,8 @@ def read_photo(path: str) -> Photo | Rejected:
         return Rejected(path, name, f"unreadable ({e})")
     if magic != b"\xff\xd8\xff":
         return Rejected(path, name, "not a readable JPEG")
+    if not jpeg_is_complete(path):
+        return Rejected(path, name, "truncated JPEG (incomplete copy?)")
     if re.search(r"GPano:ProjectionType\s*=\s*\"equirectangular\"|<GPano:ProjectionType>equirectangular", xmp):
         return Rejected(path, name, "already a stitched panorama")
     yaw = _num(_xmp_value(xmp, "GimbalYawDegree"))

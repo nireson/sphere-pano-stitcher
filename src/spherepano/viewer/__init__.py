@@ -31,7 +31,7 @@ def make_handler(image_path: str) -> type[http.server.BaseHTTPRequestHandler]:
     content_type = mimetypes.guess_type(image_path)[0] or "application/octet-stream"
 
     class Handler(http.server.BaseHTTPRequestHandler):
-        def do_GET(self) -> None:
+        def do_GET(self, head: bool = False) -> None:
             route = urllib.parse.urlsplit(self.path).path
             if route in ("/", "/index.html"):
                 body = viewer_html()
@@ -39,16 +39,21 @@ def make_handler(image_path: str) -> type[http.server.BaseHTTPRequestHandler]:
                 self.send_header("Content-Type", "text/html; charset=utf-8")
                 self.send_header("Content-Length", str(len(body)))
                 self.end_headers()
-                self.wfile.write(body)
+                if not head:
+                    self.wfile.write(body)
             elif route == image_url:
                 self.send_response(200)
                 self.send_header("Content-Type", content_type)
                 self.send_header("Content-Length", str(os.path.getsize(image_path)))
                 self.end_headers()
-                with open(image_path, "rb") as f:
-                    shutil.copyfileobj(f, self.wfile)
+                if not head:
+                    with open(image_path, "rb") as f:
+                        shutil.copyfileobj(f, self.wfile)
             else:
                 self.send_error(404)
+
+        def do_HEAD(self) -> None:  # link checkers and curl -I
+            self.do_GET(head=True)
 
         def log_message(self, format: str, *args: object) -> None:
             pass

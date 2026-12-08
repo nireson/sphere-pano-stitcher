@@ -224,6 +224,9 @@ def _fill_cap(
     return r0, r1
 
 
+MAX_GAP_DEG = 5.0  # interior gaps thinner than this are filled (one missing frame leaves ~40 deg)
+
+
 def fill_holes(
     pano: np.ndarray, coverage: np.ndarray, feather_deg: float = 10.0, log: Log = print
 ) -> tuple[np.ndarray, dict[str, Any]]:
@@ -249,23 +252,30 @@ def fill_holes(
         info["zenith_hole_deg" if pole > 0 else "nadir_hole_deg"] = round(float(far), 2)
         log(f"fill: {'zenith' if pole > 0 else 'nadir'} hole reaching {far:.1f} deg from the pole")
 
-    # small interior gaps: harmonic fill in equirect space
+    # Interior gaps. Thin ones (seams between photos, the ragged edge of the coverage) get a
+    # harmonic fill in equirect space. A wide missing sector (a partial set) stays black and is
+    # reported: a smooth fill across it reads as a smeared column, not as a choice. "Wide" is
+    # whatever survives a morphological opening with a MAX_GAP_DEG square, so a thin sliver that
+    # happens to touch a wide sector is still filled.
     if hole.any():
-        num, lab_img, stats, _ = cv2.connectedComponentsWithStats(hole.astype(np.uint8), connectivity=8)
-        left = 0
+        k = max(3, round(MAX_GAP_DEG * W / 360))
+        h8 = hole.astype(np.uint8)
+        wide = cv2.morphologyEx(h8, cv2.MORPH_OPEN, np.ones((k, k), np.uint8), borderType=cv2.BORDER_REPLICATE)
+        wide = (cv2.dilate(wide, np.ones((3, 3), np.uint8)) > 0) & hole
+        thin = hole & ~wide
+        num, lab_img, stats, _ = cv2.connectedComponentsWithStats(thin.astype(np.uint8), connectivity=8)
         for c in range(1, num):
-            x, y, w, h, area = stats[c]
-            if area > 0.03 * H * W:
-                left += int(area)  # a big missing region (partial panorama): don't invent half a world
-                continue
-            pad = max(16, max(w, h) // 2)
+            x, y, w, h, _area = stats[c]
+            pad = max(16, max(w, h) // 2) if w < W // 2 else 16
             ya, yb = max(0, y - pad), min(H, y + h + pad)
-            xs = np.arange(x - pad, x + w + pad) % W
+            xs = np.arange(x - pad, x + w + pad) % W if w < W // 2 else np.arange(W)
             sub = out[ya:yb][:, xs]
-            known = lab_img[ya:yb][:, xs] != c
+            known = ~hole[ya:yb][:, xs]
             f = np.exp(harmonic_fill(np.log(np.maximum(sub, 1e-5)), known))
-            out[np.ix_(np.arange(ya, yb), xs)] = np.where(known[..., None], sub, f)
+            mine = (lab_img[ya:yb][:, xs] == c)[..., None]
+            out[np.ix_(np.arange(ya, yb), xs)] = np.where(mine, f, sub)
         info["gaps_filled"] = int(num - 1)
+        left = int(wide.sum())
         if left:
             info["left_black_fraction"] = round(left / (H * W), 4)
             log(f"fill: {left / (H * W):.1%} of the image has no photo and is too large to fill; left black")

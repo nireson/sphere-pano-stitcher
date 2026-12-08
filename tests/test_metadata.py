@@ -44,6 +44,21 @@ def test_rejects_stitched_panoramas_and_plain_jpegs(tmp_path: Path) -> None:
     assert metadata.find_images([str(tmp_path)]) == [str(tmp_path / "pano.jpg"), str(tmp_path / "plain.jpg")]
 
 
+def test_truncated_jpeg_is_rejected(shoot, tmp_path: Path) -> None:
+    """An interrupted card copy (head -c) must not be stitched as a grey block."""
+    _, _, paths = shoot
+    data = Path(paths[5]).read_bytes()
+    cut = tmp_path / "cut.JPG"
+    cut.write_bytes(data[: len(data) // 2])
+    assert metadata.jpeg_is_complete(paths[5])
+    assert not metadata.jpeg_is_complete(str(cut))
+    assert read_photo(str(cut)).reason.startswith("truncated JPEG")  # type: ignore[union-attr]
+    # a trailing byte or two after EOI (some cameras pad) is still complete
+    padded = tmp_path / "padded.JPG"
+    padded.write_bytes(data + b"\x00\x00")
+    assert isinstance(read_photo(str(padded)), Photo)
+
+
 def test_xmp_parsing_handles_both_forms_and_the_longitude_typo() -> None:
     xmp = '<drone-dji:GimbalYawDegree>-100.80</drone-dji:GimbalYawDegree> drone-dji:GpsLongtitude="+12.5"'
     assert metadata._xmp_value(xmp, "GimbalYawDegree") == "-100.80"
