@@ -32,6 +32,23 @@ gave identical numbers. The CI job runs one scene at half resolution
 (`--source-width 4096 --photo-width 672 --width 2048`), which took 16 s of stitching locally, after
 fetching the 7.5 MB source once and caching it.
 
+## Figures and the viewer recording
+
+```bash
+scripts/make_real_demo.sh                    # fetch, cut, stitch, score, figures, viewer (~15 min)
+SKIP_STITCH=1 scripts/make_real_demo.sh      # figures and viewer only, from an existing real-output/
+```
+
+`scripts/make_real_figures.py` reads `real-output/` and `docs/real-results.json` and writes the
+real-material images in `docs/` (listed in its docstring and in [SOURCES.md](../SOURCES.md)).
+Every error map compares a stitch with the source rendered in *that stitch's own* solved frame,
+through the same tone curve, so a global rotation is not counted as error. Crop windows are
+picked automatically as the place where the weaker variant does worst, which shows each
+comparison at its most telling spot rather than a typical one; the whole-panorama numbers in
+the titles are the fair summary. `scripts/make_demo.py docs/eyrieux-360.jpg --prefix eyrieux
+--phone` records the viewer (desktop animation, a still and a 390 px phone screenshot) and fails
+if the page logs a console error.
+
 ## What a derived set contains
 
 `src/spherepano/derive.py`, seeded (default seed 7): the same source, seed and settings give
@@ -74,6 +91,23 @@ above the ground. Rays below the horizon are intersected with a flat plane 15 m 
 it are left at infinity. Hills are treated as flat. The pipeline's drift model assumes the same
 flat ground, so this test flatters it. The quantitative evidence for the drift model stays on
 the synthetic scene, where the ground truth is exact (see the README).
+
+## A bug the real data found
+
+The first full run scored Lac Grand Desert at 28.0 dB, and nearest-centre seams there at
+26.7 dB, well below graph cut. The crops showed why: a ridge and a patch of sky pasted into the
+scree below the horizon. With barrel distortion (k1 < 0) the lens polynomial turns over about 74°
+off-axis. Rays beyond that have no image, but the Newton solve in `distort_norm` still returned a
+pixel, sometimes inside the frame, so the warp painted content from the wrong direction.
+`geometry.cam_to_pixel` now keeps only solutions on the rising branch that reproduce the ray
+(`distortion_ok`, with a test). After the fix Lac Grand Desert scores 29.7 dB, and the other two
+scenes did not change. The synthetic scene has no lens distortion, so its numbers are untouched.
+`docs/lac-grand-desert-fold.jpg` shows a matched crop before and after.
+
+A consequence for the ablations: on a derived set, nearest-centre and graph-cut seams now score
+the same on all three scenes. The frames share one centre of projection and one instant, so a
+seam has no parallax or motion to hide. The evidence that graph-cut seams matter stays on the
+synthetic moving-cloud test.
 
 ## Reproducibility notes
 

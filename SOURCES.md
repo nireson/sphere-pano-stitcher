@@ -58,7 +58,17 @@ flat-ground approximation. Details: [docs/derived-sets.md](docs/derived-sets.md)
 |---|---|---|
 | `tests/data/eyrieux_2048x1024.jpg` | `eyrieux` | Downscaled to 2048 x 1024 and re-encoded by OpenCV (JPEG q88). Test fixture. No EXIF, XMP, GPS or JPEG comment. |
 | `docs/real-results.json` | all three | Numbers written by `uv run sphere-pano real --compare --parallax-test --results docs/real-results.json`. |
-| Images in `docs/` named after a scene key (`eyrieux*`, `crotte*`, `lac-grand-desert*`) | that scene | Stitches of derived sets, little planets and crops. Written by this pipeline, so they carry only its own GPano/EXIF tags and no GPS. |
+| `docs/eyrieux-360.jpg`, `docs/crotte-360.jpg`, `docs/lac-grand-desert-360.jpg` | that scene | This pipeline's stitch of the scene's derived set (4096 x 2048 for Eyrieux, 2048 x 1024 for the others), re-encoded by OpenCV with no metadata at all. |
+| `docs/eyrieux-viewer.webp`, `docs/eyrieux-viewer.jpg`, `docs/eyrieux-phone.jpg` | `eyrieux` | Screen recordings of this repo's WebGL viewer showing `docs/eyrieux-360.jpg` (desktop and 390 px phone width). |
+| `docs/real-planets.jpg` | all three | Little-planet renders of the three stitches. |
+| `docs/real-matches.jpg`, `docs/real-limits.jpg` | `eyrieux`, `lac-grand-desert` | Derived frames with feature matches or inlier points drawn on them. |
+| `docs/eyrieux-alignment.jpg`, `docs/eyrieux-exposure.jpg`, `docs/eyrieux-parallax.jpg`, `docs/eyrieux-zenith.jpg`, `docs/lac-grand-desert-fold.jpg` | that scene | Crops of stitches and of the source panorama resampled into the stitch's frame, with error or brightness maps. |
+| `docs/eyrieux-opencv.jpg` | `eyrieux` | OpenCV's `cv2.Stitcher` output on the Eyrieux derived frames, next to this pipeline's stitch. |
+| `docs/real-orientation.svg` | all three | Chart drawn from `docs/real-results.json`; contains no image data. |
+
+All of the above are written by `scripts/make_real_demo.sh` (which runs `sphere-pano fetch`,
+`sphere-pano real`, `scripts/make_real_figures.py` and `scripts/make_demo.py`). The JPEGs are
+encoded by OpenCV, ffmpeg or Pillow from pixel data only, so none carries EXIF, XMP or GPS.
 
 Derived frames written by `derive` carry DJI-style gimbal XMP made by this repo, plus an XMP
 `dc:description` and EXIF `ImageDescription` saying they were cut from a stitched panorama. They

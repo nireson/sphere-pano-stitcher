@@ -94,3 +94,23 @@ def test_equirect_pixel_round_trip() -> None:
     lon2, lat2 = g.dir_to_lonlat(d)
     assert np.allclose(np.cos(lon2 - lon), 1.0)
     assert np.allclose(lat2, lat)
+
+
+def test_barrel_distortion_rejects_rays_past_the_fold():
+    """With k1 < 0 the radial polynomial turns over; rays beyond it must not land in the frame.
+
+    Found on a real derived set (Lac Grand Desert): rays ~75-80 deg off-axis came back from
+    Newton's method as pixels inside the photo and pasted a ridge and sky into the ground."""
+    f, cx, cy, k1 = 1000.0, 672.0, 504.0, -0.012
+    ang = np.radians(np.arange(0.0, 89.5, 0.25))
+    d = np.stack([np.sin(ang), np.zeros_like(ang), np.cos(ang)], axis=-1)
+    _u, _v, ok = g.cam_to_pixel(d, f, cx, cy, k1, 0.0)
+    fold_ru = 2 / 3 / math.sqrt(3 * abs(k1))  # undistorted radius where d(ru)/d(rd) = 0
+    beyond = np.tan(ang) > fold_ru * 1.001
+    assert beyond.any() and not ok[beyond].any()
+    # and every ray inside the frame still round-trips
+    rng = np.random.default_rng(0)
+    uu, vv = rng.uniform(0, 1344, 2000), rng.uniform(0, 1008, 2000)
+    u2, v2, ok2 = g.cam_to_pixel(g.pixel_to_cam(uu, vv, f, cx, cy, k1, 0.0), f, cx, cy, k1, 0.0)
+    assert ok2.all()
+    assert np.abs(u2 - uu).max() < 1e-6 and np.abs(v2 - vv).max() < 1e-6

@@ -70,7 +70,7 @@
      "matches": 56396,
      "reprojection_median_px": 0.163,
      "parallax_model": false,
-     "seconds": 32.3
+     "seconds": 32.4
     },
     "gimbal_only": {
      "orientation_median_deg": 2.6098,
@@ -83,7 +83,7 @@
      "matches": 56485,
      "reprojection_median_px": null,
      "parallax_model": false,
-     "seconds": 33.1
+     "seconds": 33.6
     },
     "rotation_only": {
      "orientation_median_deg": 0.0144,
@@ -96,7 +96,7 @@
      "matches": 56396,
      "reprojection_median_px": 0.163,
      "parallax_model": false,
-     "seconds": 30.3
+     "seconds": 30.9
     },
     "nearest_seams": {
      "orientation_median_deg": 0.0144,
@@ -109,7 +109,7 @@
      "matches": 56396,
      "reprojection_median_px": 0.163,
      "parallax_model": false,
-     "seconds": 15.5
+     "seconds": 16.1
     },
     "feather_blend": {
      "orientation_median_deg": 0.0144,
@@ -122,7 +122,7 @@
      "matches": 56396,
      "reprojection_median_px": 0.163,
      "parallax_model": false,
-     "seconds": 13.5
+     "seconds": 13.6
     },
     "no_exposure_comp": {
      "orientation_median_deg": 0.0144,
@@ -135,7 +135,7 @@
      "matches": 56396,
      "reprojection_median_px": 0.163,
      "parallax_model": false,
-     "seconds": 34.6
+     "seconds": 34.7
     }
    },
    "outputs": {
@@ -434,7 +434,7 @@
    "warnings": [],
    "opencv_stitcher": {
     "ok": true,
-    "seconds": 19.7,
+    "seconds": 17.9,
     "width": 5857,
     "height": 2929,
     "empty_fraction": 0.191
@@ -455,20 +455,20 @@
       "matches": 56474,
       "reprojection_median_px": null,
       "parallax_model": false,
-      "seconds": 34.0
+      "seconds": 36.0
      },
      "rotation_only": {
       "orientation_median_deg": 0.724,
       "orientation_max_deg": 1.2088,
       "gimbal_median_deg": 2.61,
       "psnr_db": 22.35,
-      "psnr_ground_db": 21.11,
+      "psnr_ground_db": 21.1,
       "ssim": 0.5515,
       "scored_fraction": 0.586,
       "matches": 53666,
       "reprojection_median_px": 2.127,
       "parallax_model": false,
-      "seconds": 38.4,
+      "seconds": 37.4,
       "drift_error_rms_m": 0.256,
       "true_drift_rms_m": 0.256
      },
@@ -476,14 +476,14 @@
       "orientation_median_deg": 0.0159,
       "orientation_max_deg": 0.0195,
       "gimbal_median_deg": 2.61,
-      "psnr_db": 32.84,
+      "psnr_db": 32.85,
       "psnr_ground_db": 32.94,
       "ssim": 0.9488,
       "scored_fraction": 0.586,
       "matches": 56402,
       "reprojection_median_px": 0.155,
       "parallax_model": true,
-      "seconds": 45.9,
+      "seconds": 41.6,
       "drift_error_rms_m": 0.005,
       "true_drift_rms_m": 0.256
      }
@@ -529,7 +529,7 @@
     "gimbal_noise": "1 deg tilt/roll, 2.5 deg yaw (1 sigma)",
     "exposure_range_stops": 0.5,
     "seed": 7,
-    "seconds_to_cut": 7.0
+    "seconds_to_cut": 6.9
    },
    "variants": {
     "full": {
@@ -543,7 +543,7 @@
      "matches": 56690,
      "reprojection_median_px": 0.146,
      "parallax_model": false,
-     "seconds": 33.9
+     "seconds": 36.1
     },
     "gimbal_only": {
      "orientation_median_deg": 2.6098,
@@ -556,7 +556,7 @@
      "matches": 56722,
      "reprojection_median_px": null,
      "parallax_model": false,
-     "seconds": 38.3
+     "seconds": 41.2
     },
     "rotation_only": {
      "orientation_median_deg": 0.0145,
@@ -569,7 +569,7 @@
      "matches": 56690,
      "reprojection_median_px": 0.146,
      "parallax_model": false,
-     "seconds": 31.6
+     "seconds": 33.9
     },
     "nearest_seams": {
      "orientation_median_deg": 0.0145,
@@ -582,7 +582,7 @@
      "matches": 56690,
      "reprojection_median_px": 0.146,
      "parallax_model": false,
-     "seconds": 17.1
+     "seconds": 15.5
     },
     "feather_blend": {
      "orientation_median_deg": 0.0145,
@@ -595,7 +595,7 @@
      "matches": 56690,
      "reprojection_median_px": 0.146,
      "parallax_model": false,
-     "seconds": 14.8
+     "seconds": 14.3
     },
     "no_exposure_comp": {
      "orientation_median_deg": 0.0145,
@@ -907,7 +907,7 @@
    "warnings": [],
    "opencv_stitcher": {
     "ok": true,
-    "seconds": 46.7,
+    "seconds": 51.6,
     "width": 5848,
     "height": 2925,
     "empty_fraction": 0.2
@@ -952,21 +952,21 @@
     "gimbal_noise": "1 deg tilt/roll, 2.5 deg yaw (1 sigma)",
     "exposure_range_stops": 0.5,
     "seed": 7,
-    "seconds_to_cut": 6.7
+    "seconds_to_cut": 7.8
    },
    "variants": {
     "full": {
      "orientation_median_deg": 0.0139,
      "orientation_max_deg": 0.0203,
      "gimbal_median_deg": 2.61,
-     "psnr_db": 27.97,
-     "psnr_ground_db": 28.55,
-     "ssim": 0.9346,
+     "psnr_db": 29.74,
+     "psnr_ground_db": 29.37,
+     "ssim": 0.9431,
      "scored_fraction": 0.586,
      "matches": 53183,
      "reprojection_median_px": 0.129,
      "parallax_model": false,
-     "seconds": 35.8
+     "seconds": 34.0
     },
     "gimbal_only": {
      "orientation_median_deg": 2.6098,
@@ -979,59 +979,59 @@
      "matches": 53190,
      "reprojection_median_px": null,
      "parallax_model": false,
-     "seconds": 35.1
+     "seconds": 34.2
     },
     "rotation_only": {
      "orientation_median_deg": 0.0139,
      "orientation_max_deg": 0.0203,
      "gimbal_median_deg": 2.61,
-     "psnr_db": 27.97,
-     "psnr_ground_db": 28.55,
-     "ssim": 0.9346,
+     "psnr_db": 29.74,
+     "psnr_ground_db": 29.37,
+     "ssim": 0.9431,
      "scored_fraction": 0.586,
      "matches": 53183,
      "reprojection_median_px": 0.129,
      "parallax_model": false,
-     "seconds": 36.3
+     "seconds": 29.3
     },
     "nearest_seams": {
      "orientation_median_deg": 0.0139,
      "orientation_max_deg": 0.0203,
      "gimbal_median_deg": 2.61,
-     "psnr_db": 26.74,
-     "psnr_ground_db": 27.52,
-     "ssim": 0.924,
+     "psnr_db": 29.74,
+     "psnr_ground_db": 29.37,
+     "ssim": 0.9431,
      "scored_fraction": 0.586,
      "matches": 53183,
      "reprojection_median_px": 0.129,
      "parallax_model": false,
-     "seconds": 17.0
+     "seconds": 15.0
     },
     "feather_blend": {
      "orientation_median_deg": 0.0139,
      "orientation_max_deg": 0.0203,
      "gimbal_median_deg": 2.61,
-     "psnr_db": 28.77,
-     "psnr_ground_db": 29.54,
-     "ssim": 0.94,
+     "psnr_db": 30.56,
+     "psnr_ground_db": 30.45,
+     "ssim": 0.9539,
      "scored_fraction": 0.586,
      "matches": 53183,
      "reprojection_median_px": 0.129,
      "parallax_model": false,
-     "seconds": 13.4
+     "seconds": 13.2
     },
     "no_exposure_comp": {
      "orientation_median_deg": 0.0139,
      "orientation_max_deg": 0.0203,
      "gimbal_median_deg": 2.61,
-     "psnr_db": 24.18,
-     "psnr_ground_db": 24.81,
-     "ssim": 0.9284,
+     "psnr_db": 24.76,
+     "psnr_ground_db": 25.11,
+     "ssim": 0.9367,
      "scored_fraction": 0.586,
      "matches": 53183,
      "reprojection_median_px": 0.129,
      "parallax_model": false,
-     "seconds": 39.0
+     "seconds": 36.7
     }
    },
    "outputs": {
@@ -1330,7 +1330,7 @@
    "warnings": [],
    "opencv_stitcher": {
     "ok": true,
-    "seconds": 40.8,
+    "seconds": 39.5,
     "width": 5843,
     "height": 2814,
     "empty_fraction": 0.17

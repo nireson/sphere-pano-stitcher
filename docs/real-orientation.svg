@@ -1,0 +1,250 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 330" width="760" height="330" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id='t'>Orientation error per derived frame, three real scenes</title>
+<desc id='d'>Gimbal angles: median 2.81 degrees. After bundle adjustment: median 0.014 degrees, worst 0.020 degrees, over 75 frames cut from three CC0 drone panoramas.</desc>
+<rect width="760" height="330" fill="#ffffff"/>
+<text x="64" y="20" font-size="14" font-weight="600" fill="#191919">Orientation error per frame, real derived sets (degrees, log scale)</text>
+<line x1="64" x2="744" y1="247.4" y2="247.4" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="251.4" font-size="12" text-anchor="end" fill="#57606a">0.01°</text>
+<line x1="64" x2="744" y1="185.6" y2="185.6" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="189.6" font-size="12" text-anchor="end" fill="#57606a">0.1°</text>
+<line x1="64" x2="744" y1="123.8" y2="123.8" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="127.8" font-size="12" text-anchor="end" fill="#57606a">1°</text>
+<line x1="64" x2="744" y1="62.0" y2="62.0" stroke="#e6e6e6" stroke-width="1"/>
+<text x="56" y="66.0" font-size="12" text-anchor="end" fill="#57606a">10°</text>
+<line x1="67.0" x2="287.7" y1="276" y2="276" stroke="#bdbdbd"/>
+<text x="177.3" y="292" font-size="12" text-anchor="middle" fill="#57606a">Eyrieux</text>
+<line x1="293.7" x2="514.3" y1="276" y2="276" stroke="#bdbdbd"/>
+<text x="404.0" y="292" font-size="12" text-anchor="middle" fill="#57606a">Vallée de la Crotte</text>
+<line x1="520.3" x2="741.0" y1="276" y2="276" stroke="#bdbdbd"/>
+<text x="630.7" y="292" font-size="12" text-anchor="middle" fill="#57606a">Lac Grand Desert</text>
+<text x="404.0" y="320" font-size="12" text-anchor="middle" fill="#57606a">frame (25 per scene, in ring order: +10°, -25°, -60°, nadir)</text>
+<line x1="68.5" x2="68.5" y1="98.4" y2="243.0" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="68.5" cy="98.4" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0001.JPG, gimbal angles: 2.578°</title></circle>
+<circle cx="68.5" cy="243.0" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0001.JPG, bundle adjusted: 0.012°</title></circle>
+<line x1="77.6" x2="77.6" y1="109.5" y2="242.5" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="77.6" cy="109.5" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0002.JPG, gimbal angles: 1.705°</title></circle>
+<circle cx="77.6" cy="242.5" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0002.JPG, bundle adjusted: 0.012°</title></circle>
+<line x1="86.7" x2="86.7" y1="87.2" y2="241.8" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="86.7" cy="87.2" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0003.JPG, gimbal angles: 3.905°</title></circle>
+<circle cx="86.7" cy="241.8" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0003.JPG, bundle adjusted: 0.012°</title></circle>
+<line x1="95.7" x2="95.7" y1="94.5" y2="239.7" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="95.7" cy="94.5" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0004.JPG, gimbal angles: 2.981°</title></circle>
+<circle cx="95.7" cy="239.7" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0004.JPG, bundle adjusted: 0.013°</title></circle>
+<line x1="104.8" x2="104.8" y1="89.3" y2="239.5" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="104.8" cy="89.3" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0005.JPG, gimbal angles: 3.610°</title></circle>
+<circle cx="104.8" cy="239.5" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0005.JPG, bundle adjusted: 0.013°</title></circle>
+<line x1="113.9" x2="113.9" y1="92.9" y2="245.3" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="113.9" cy="92.9" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0006.JPG, gimbal angles: 3.163°</title></circle>
+<circle cx="113.9" cy="245.3" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0006.JPG, bundle adjusted: 0.011°</title></circle>
+<line x1="122.9" x2="122.9" y1="90.7" y2="242.5" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="122.9" cy="90.7" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0007.JPG, gimbal angles: 3.434°</title></circle>
+<circle cx="122.9" cy="242.5" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0007.JPG, bundle adjusted: 0.012°</title></circle>
+<line x1="132.0" x2="132.0" y1="87.3" y2="242.3" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="132.0" cy="87.3" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0008.JPG, gimbal angles: 3.893°</title></circle>
+<circle cx="132.0" cy="242.3" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0008.JPG, bundle adjusted: 0.012°</title></circle>
+<line x1="141.1" x2="141.1" y1="93.5" y2="239.1" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="141.1" cy="93.5" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0009.JPG, gimbal angles: 3.093°</title></circle>
+<circle cx="141.1" cy="239.1" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0009.JPG, bundle adjusted: 0.014°</title></circle>
+<line x1="150.1" x2="150.1" y1="85.8" y2="238.8" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="150.1" cy="85.8" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0010.JPG, gimbal angles: 4.119°</title></circle>
+<circle cx="150.1" cy="238.8" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0010.JPG, bundle adjusted: 0.014°</title></circle>
+<line x1="159.2" x2="159.2" y1="104.3" y2="238.8" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="159.2" cy="104.3" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0011.JPG, gimbal angles: 2.070°</title></circle>
+<circle cx="159.2" cy="238.8" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0011.JPG, bundle adjusted: 0.014°</title></circle>
+<line x1="168.3" x2="168.3" y1="113.6" y2="236.2" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="168.3" cy="113.6" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0012.JPG, gimbal angles: 1.465°</title></circle>
+<circle cx="168.3" cy="236.2" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0012.JPG, bundle adjusted: 0.015°</title></circle>
+<line x1="177.3" x2="177.3" y1="91.3" y2="234.6" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="177.3" cy="91.3" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0013.JPG, gimbal angles: 3.362°</title></circle>
+<circle cx="177.3" cy="234.6" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0013.JPG, bundle adjusted: 0.016°</title></circle>
+<line x1="186.4" x2="186.4" y1="96.9" y2="237.6" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="186.4" cy="96.9" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0014.JPG, gimbal angles: 2.726°</title></circle>
+<circle cx="186.4" cy="237.6" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0014.JPG, bundle adjusted: 0.014°</title></circle>
+<line x1="195.5" x2="195.5" y1="118.1" y2="237.6" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="195.5" cy="118.1" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0015.JPG, gimbal angles: 1.235°</title></circle>
+<circle cx="195.5" cy="237.6" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0015.JPG, bundle adjusted: 0.014°</title></circle>
+<line x1="204.5" x2="204.5" y1="136.7" y2="239.9" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="204.5" cy="136.7" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0016.JPG, gimbal angles: 0.618°</title></circle>
+<circle cx="204.5" cy="239.9" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0016.JPG, bundle adjusted: 0.013°</title></circle>
+<line x1="213.6" x2="213.6" y1="96.1" y2="232.8" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="213.6" cy="96.1" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0017.JPG, gimbal angles: 2.808°</title></circle>
+<circle cx="213.6" cy="232.8" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0017.JPG, bundle adjusted: 0.017°</title></circle>
+<line x1="222.7" x2="222.7" y1="113.8" y2="232.4" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="222.7" cy="113.8" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0018.JPG, gimbal angles: 1.450°</title></circle>
+<circle cx="222.7" cy="232.4" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0018.JPG, bundle adjusted: 0.018°</title></circle>
+<line x1="231.7" x2="231.7" y1="82.7" y2="230.7" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="231.7" cy="82.7" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0019.JPG, gimbal angles: 4.632°</title></circle>
+<circle cx="231.7" cy="230.7" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0019.JPG, bundle adjusted: 0.019°</title></circle>
+<line x1="240.8" x2="240.8" y1="127.0" y2="230.5" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="240.8" cy="127.0" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0020.JPG, gimbal angles: 0.888°</title></circle>
+<circle cx="240.8" cy="230.5" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0020.JPG, bundle adjusted: 0.019°</title></circle>
+<line x1="249.9" x2="249.9" y1="86.8" y2="230.2" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="249.9" cy="86.8" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0021.JPG, gimbal angles: 3.963°</title></circle>
+<circle cx="249.9" cy="230.2" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0021.JPG, bundle adjusted: 0.019°</title></circle>
+<line x1="258.9" x2="258.9" y1="104.3" y2="231.8" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="258.9" cy="104.3" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0022.JPG, gimbal angles: 2.067°</title></circle>
+<circle cx="258.9" cy="231.8" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0022.JPG, bundle adjusted: 0.018°</title></circle>
+<line x1="268.0" x2="268.0" y1="106.2" y2="232.4" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="268.0" cy="106.2" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0023.JPG, gimbal angles: 1.928°</title></circle>
+<circle cx="268.0" cy="232.4" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0023.JPG, bundle adjusted: 0.018°</title></circle>
+<line x1="277.1" x2="277.1" y1="94.2" y2="231.9" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="277.1" cy="94.2" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0024.JPG, gimbal angles: 3.016°</title></circle>
+<circle cx="277.1" cy="231.9" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0024.JPG, bundle adjusted: 0.018°</title></circle>
+<line x1="286.1" x2="286.1" y1="105.0" y2="228.4" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="286.1" cy="105.0" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0025.JPG, gimbal angles: 2.018°</title></circle>
+<circle cx="286.1" cy="228.4" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Eyrieux DRV_0025.JPG, bundle adjusted: 0.020°</title></circle>
+<line x1="295.2" x2="295.2" y1="98.4" y2="241.2" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="295.2" cy="98.4" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0001.JPG, gimbal angles: 2.578°</title></circle>
+<circle cx="295.2" cy="241.2" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0001.JPG, bundle adjusted: 0.013°</title></circle>
+<line x1="304.3" x2="304.3" y1="109.5" y2="239.7" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="304.3" cy="109.5" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0002.JPG, gimbal angles: 1.705°</title></circle>
+<circle cx="304.3" cy="239.7" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0002.JPG, bundle adjusted: 0.013°</title></circle>
+<line x1="313.3" x2="313.3" y1="87.2" y2="242.1" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="313.3" cy="87.2" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0003.JPG, gimbal angles: 3.905°</title></circle>
+<circle cx="313.3" cy="242.1" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0003.JPG, bundle adjusted: 0.012°</title></circle>
+<line x1="322.4" x2="322.4" y1="94.5" y2="241.0" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="322.4" cy="94.5" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0004.JPG, gimbal angles: 2.981°</title></circle>
+<circle cx="322.4" cy="241.0" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0004.JPG, bundle adjusted: 0.013°</title></circle>
+<line x1="331.5" x2="331.5" y1="89.3" y2="239.7" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="331.5" cy="89.3" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0005.JPG, gimbal angles: 3.610°</title></circle>
+<circle cx="331.5" cy="239.7" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0005.JPG, bundle adjusted: 0.013°</title></circle>
+<line x1="340.5" x2="340.5" y1="92.9" y2="242.1" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="340.5" cy="92.9" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0006.JPG, gimbal angles: 3.163°</title></circle>
+<circle cx="340.5" cy="242.1" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0006.JPG, bundle adjusted: 0.012°</title></circle>
+<line x1="349.6" x2="349.6" y1="90.7" y2="241.0" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="349.6" cy="90.7" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0007.JPG, gimbal angles: 3.434°</title></circle>
+<circle cx="349.6" cy="241.0" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0007.JPG, bundle adjusted: 0.013°</title></circle>
+<line x1="358.7" x2="358.7" y1="87.3" y2="243.2" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="358.7" cy="87.3" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0008.JPG, gimbal angles: 3.893°</title></circle>
+<circle cx="358.7" cy="243.2" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0008.JPG, bundle adjusted: 0.012°</title></circle>
+<line x1="367.7" x2="367.7" y1="93.5" y2="239.1" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="367.7" cy="93.5" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0009.JPG, gimbal angles: 3.093°</title></circle>
+<circle cx="367.7" cy="239.1" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0009.JPG, bundle adjusted: 0.014°</title></circle>
+<line x1="376.8" x2="376.8" y1="85.8" y2="237.6" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="376.8" cy="85.8" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0010.JPG, gimbal angles: 4.119°</title></circle>
+<circle cx="376.8" cy="237.6" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0010.JPG, bundle adjusted: 0.014°</title></circle>
+<line x1="385.9" x2="385.9" y1="104.3" y2="237.1" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="385.9" cy="104.3" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0011.JPG, gimbal angles: 2.070°</title></circle>
+<circle cx="385.9" cy="237.1" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0011.JPG, bundle adjusted: 0.015°</title></circle>
+<line x1="394.9" x2="394.9" y1="113.6" y2="235.3" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="394.9" cy="113.6" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0012.JPG, gimbal angles: 1.465°</title></circle>
+<circle cx="394.9" cy="235.3" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0012.JPG, bundle adjusted: 0.016°</title></circle>
+<line x1="404.0" x2="404.0" y1="91.3" y2="235.6" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="404.0" cy="91.3" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0013.JPG, gimbal angles: 3.362°</title></circle>
+<circle cx="404.0" cy="235.6" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0013.JPG, bundle adjusted: 0.015°</title></circle>
+<line x1="413.1" x2="413.1" y1="96.9" y2="237.4" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="413.1" cy="96.9" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0014.JPG, gimbal angles: 2.726°</title></circle>
+<circle cx="413.1" cy="237.4" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0014.JPG, bundle adjusted: 0.015°</title></circle>
+<line x1="422.1" x2="422.1" y1="118.1" y2="237.4" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="422.1" cy="118.1" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0015.JPG, gimbal angles: 1.235°</title></circle>
+<circle cx="422.1" cy="237.4" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0015.JPG, bundle adjusted: 0.015°</title></circle>
+<line x1="431.2" x2="431.2" y1="136.7" y2="238.9" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="431.2" cy="136.7" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0016.JPG, gimbal angles: 0.618°</title></circle>
+<circle cx="431.2" cy="238.9" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0016.JPG, bundle adjusted: 0.014°</title></circle>
+<line x1="440.3" x2="440.3" y1="96.1" y2="232.2" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="440.3" cy="96.1" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0017.JPG, gimbal angles: 2.808°</title></circle>
+<circle cx="440.3" cy="232.2" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0017.JPG, bundle adjusted: 0.018°</title></circle>
+<line x1="449.3" x2="449.3" y1="113.8" y2="232.7" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="449.3" cy="113.8" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0018.JPG, gimbal angles: 1.450°</title></circle>
+<circle cx="449.3" cy="232.7" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0018.JPG, bundle adjusted: 0.017°</title></circle>
+<line x1="458.4" x2="458.4" y1="82.7" y2="230.2" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="458.4" cy="82.7" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0019.JPG, gimbal angles: 4.632°</title></circle>
+<circle cx="458.4" cy="230.2" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0019.JPG, bundle adjusted: 0.019°</title></circle>
+<line x1="467.5" x2="467.5" y1="127.0" y2="230.3" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="467.5" cy="127.0" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0020.JPG, gimbal angles: 0.888°</title></circle>
+<circle cx="467.5" cy="230.3" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0020.JPG, bundle adjusted: 0.019°</title></circle>
+<line x1="476.5" x2="476.5" y1="86.8" y2="230.6" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="476.5" cy="86.8" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0021.JPG, gimbal angles: 3.963°</title></circle>
+<circle cx="476.5" cy="230.6" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0021.JPG, bundle adjusted: 0.019°</title></circle>
+<line x1="485.6" x2="485.6" y1="104.3" y2="231.6" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="485.6" cy="104.3" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0022.JPG, gimbal angles: 2.067°</title></circle>
+<circle cx="485.6" cy="231.6" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0022.JPG, bundle adjusted: 0.018°</title></circle>
+<line x1="494.7" x2="494.7" y1="106.2" y2="233.2" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="494.7" cy="106.2" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0023.JPG, gimbal angles: 1.928°</title></circle>
+<circle cx="494.7" cy="233.2" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0023.JPG, bundle adjusted: 0.017°</title></circle>
+<line x1="503.7" x2="503.7" y1="94.2" y2="233.0" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="503.7" cy="94.2" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0024.JPG, gimbal angles: 3.016°</title></circle>
+<circle cx="503.7" cy="233.0" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0024.JPG, bundle adjusted: 0.017°</title></circle>
+<line x1="512.8" x2="512.8" y1="105.0" y2="228.9" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="512.8" cy="105.0" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0025.JPG, gimbal angles: 2.018°</title></circle>
+<circle cx="512.8" cy="228.9" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Vallée de la Crotte DRV_0025.JPG, bundle adjusted: 0.020°</title></circle>
+<line x1="521.9" x2="521.9" y1="98.4" y2="242.7" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="521.9" cy="98.4" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0001.JPG, gimbal angles: 2.578°</title></circle>
+<circle cx="521.9" cy="242.7" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0001.JPG, bundle adjusted: 0.012°</title></circle>
+<line x1="530.9" x2="530.9" y1="109.5" y2="241.4" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="530.9" cy="109.5" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0002.JPG, gimbal angles: 1.705°</title></circle>
+<circle cx="530.9" cy="241.4" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0002.JPG, bundle adjusted: 0.013°</title></circle>
+<line x1="540.0" x2="540.0" y1="87.2" y2="239.9" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="540.0" cy="87.2" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0003.JPG, gimbal angles: 3.905°</title></circle>
+<circle cx="540.0" cy="239.9" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0003.JPG, bundle adjusted: 0.013°</title></circle>
+<line x1="549.1" x2="549.1" y1="94.5" y2="241.8" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="549.1" cy="94.5" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0004.JPG, gimbal angles: 2.981°</title></circle>
+<circle cx="549.1" cy="241.8" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0004.JPG, bundle adjusted: 0.012°</title></circle>
+<line x1="558.1" x2="558.1" y1="89.3" y2="243.2" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="558.1" cy="89.3" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0005.JPG, gimbal angles: 3.610°</title></circle>
+<circle cx="558.1" cy="243.2" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0005.JPG, bundle adjusted: 0.012°</title></circle>
+<line x1="567.2" x2="567.2" y1="92.9" y2="244.4" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="567.2" cy="92.9" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0006.JPG, gimbal angles: 3.163°</title></circle>
+<circle cx="567.2" cy="244.4" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0006.JPG, bundle adjusted: 0.011°</title></circle>
+<line x1="576.3" x2="576.3" y1="90.7" y2="244.4" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="576.3" cy="90.7" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0007.JPG, gimbal angles: 3.434°</title></circle>
+<circle cx="576.3" cy="244.4" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0007.JPG, bundle adjusted: 0.011°</title></circle>
+<line x1="585.3" x2="585.3" y1="87.3" y2="245.1" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="585.3" cy="87.3" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0008.JPG, gimbal angles: 3.893°</title></circle>
+<circle cx="585.3" cy="245.1" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0008.JPG, bundle adjusted: 0.011°</title></circle>
+<line x1="594.4" x2="594.4" y1="93.5" y2="239.1" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="594.4" cy="93.5" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0009.JPG, gimbal angles: 3.093°</title></circle>
+<circle cx="594.4" cy="239.1" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0009.JPG, bundle adjusted: 0.014°</title></circle>
+<line x1="603.5" x2="603.5" y1="85.8" y2="238.9" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="603.5" cy="85.8" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0010.JPG, gimbal angles: 4.119°</title></circle>
+<circle cx="603.5" cy="238.9" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0010.JPG, bundle adjusted: 0.014°</title></circle>
+<line x1="612.5" x2="612.5" y1="104.3" y2="238.0" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="612.5" cy="104.3" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0011.JPG, gimbal angles: 2.070°</title></circle>
+<circle cx="612.5" cy="238.0" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0011.JPG, bundle adjusted: 0.014°</title></circle>
+<line x1="621.6" x2="621.6" y1="113.6" y2="236.0" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="621.6" cy="113.6" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0012.JPG, gimbal angles: 1.465°</title></circle>
+<circle cx="621.6" cy="236.0" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0012.JPG, bundle adjusted: 0.015°</title></circle>
+<line x1="630.7" x2="630.7" y1="91.3" y2="239.7" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="630.7" cy="91.3" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0013.JPG, gimbal angles: 3.362°</title></circle>
+<circle cx="630.7" cy="239.7" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0013.JPG, bundle adjusted: 0.013°</title></circle>
+<line x1="639.7" x2="639.7" y1="96.9" y2="241.0" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="639.7" cy="96.9" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0014.JPG, gimbal angles: 2.726°</title></circle>
+<circle cx="639.7" cy="241.0" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0014.JPG, bundle adjusted: 0.013°</title></circle>
+<line x1="648.8" x2="648.8" y1="118.1" y2="238.6" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="648.8" cy="118.1" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0015.JPG, gimbal angles: 1.235°</title></circle>
+<circle cx="648.8" cy="238.6" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0015.JPG, bundle adjusted: 0.014°</title></circle>
+<line x1="657.9" x2="657.9" y1="136.7" y2="238.6" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="657.9" cy="136.7" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0016.JPG, gimbal angles: 0.618°</title></circle>
+<circle cx="657.9" cy="238.6" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0016.JPG, bundle adjusted: 0.014°</title></circle>
+<line x1="666.9" x2="666.9" y1="96.1" y2="233.2" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="666.9" cy="96.1" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0017.JPG, gimbal angles: 2.808°</title></circle>
+<circle cx="666.9" cy="233.2" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0017.JPG, bundle adjusted: 0.017°</title></circle>
+<line x1="676.0" x2="676.0" y1="113.8" y2="233.6" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="676.0" cy="113.8" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0018.JPG, gimbal angles: 1.450°</title></circle>
+<circle cx="676.0" cy="233.6" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0018.JPG, bundle adjusted: 0.017°</title></circle>
+<line x1="685.1" x2="685.1" y1="82.7" y2="230.7" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="685.1" cy="82.7" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0019.JPG, gimbal angles: 4.632°</title></circle>
+<circle cx="685.1" cy="230.7" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0019.JPG, bundle adjusted: 0.019°</title></circle>
+<line x1="694.1" x2="694.1" y1="127.0" y2="229.1" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="694.1" cy="127.0" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0020.JPG, gimbal angles: 0.888°</title></circle>
+<circle cx="694.1" cy="229.1" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0020.JPG, bundle adjusted: 0.020°</title></circle>
+<line x1="703.2" x2="703.2" y1="86.8" y2="228.4" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="703.2" cy="86.8" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0021.JPG, gimbal angles: 3.963°</title></circle>
+<circle cx="703.2" cy="228.4" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0021.JPG, bundle adjusted: 0.020°</title></circle>
+<line x1="712.3" x2="712.3" y1="104.3" y2="232.7" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="712.3" cy="104.3" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0022.JPG, gimbal angles: 2.067°</title></circle>
+<circle cx="712.3" cy="232.7" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0022.JPG, bundle adjusted: 0.017°</title></circle>
+<line x1="721.3" x2="721.3" y1="106.2" y2="233.0" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="721.3" cy="106.2" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0023.JPG, gimbal angles: 1.928°</title></circle>
+<circle cx="721.3" cy="233.0" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0023.JPG, bundle adjusted: 0.017°</title></circle>
+<line x1="730.4" x2="730.4" y1="94.2" y2="233.6" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="730.4" cy="94.2" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0024.JPG, gimbal angles: 3.016°</title></circle>
+<circle cx="730.4" cy="233.6" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0024.JPG, bundle adjusted: 0.017°</title></circle>
+<line x1="739.5" x2="739.5" y1="105.0" y2="229.3" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="739.5" cy="105.0" r="3.6" fill="#f47230" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0025.JPG, gimbal angles: 2.018°</title></circle>
+<circle cx="739.5" cy="229.3" r="3.6" fill="#257de0" stroke="#ffffff" stroke-width="1.5"><title>Lac Grand Desert DRV_0025.JPG, bundle adjusted: 0.020°</title></circle>
+<circle cx="69" cy="40" r="5" fill="#f47230"/>
+<text x="79" y="44" font-size="12" fill="#191919">gimbal angles <tspan fill="#57606a">(median 2.8°)</tspan></text>
+<circle cx="299" cy="40" r="5" fill="#257de0"/>
+<text x="309" y="44" font-size="12" fill="#191919">after bundle adjustment <tspan fill="#57606a">(median 0.014°)</tspan></text>
+</svg>

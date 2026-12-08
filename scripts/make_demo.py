@@ -1,6 +1,11 @@
 """Record docs/demo.webp and docs/viewer.jpg from the WebGL viewer, frame by frame.
 
-    uv run --with playwright python scripts/make_demo.py [panorama.jpg]
+    uv run --with playwright python scripts/make_demo.py [panorama.jpg] [--prefix NAME] [--phone]
+
+Without ``--prefix`` it writes docs/demo.webp and docs/viewer.jpg (the synthetic scene). With
+``--prefix eyrieux`` it writes docs/eyrieux-viewer.webp and docs/eyrieux-viewer.jpg instead, and
+``--phone`` adds docs/<prefix>-phone.jpg, the viewer at a 390 x 844 phone viewport. The run fails
+if the page logs a console error or an uncaught exception.
 
 Serves the panorama with the package's own viewer server, opens it in headless Chrome (system
 Chrome if installed, else Playwright's Chromium; WebGL through SwiftShader), checks that the page
@@ -12,11 +17,11 @@ wall-clock animation is involved, so every run gives the same frames.
 
 from __future__ import annotations
 
+import argparse
 import math
 import os
 import shutil
 import subprocess
-import sys
 import tempfile
 import threading
 import urllib.parse
@@ -32,6 +37,7 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 VIEW_W, VIEW_H = 1280, 720
 OUT_W = 800  # width of the animation in the README
 FPS = 10
+BITEXACT = ["-fflags", "+bitexact", "-flags:v", "+bitexact"]  # no "Lavc" comment segment in the JPEG
 STILL = "{yaw: 40, pitch: -55, fov: 150, k: 0.5}"  # the viewer still's camera
 
 
@@ -62,13 +68,26 @@ def camera_path() -> list[dict[str, float]]:
 
 
 def main() -> None:
-    pano = Path(sys.argv[1] if len(sys.argv) > 1 else DOCS / "synthetic-equirect.jpg").resolve()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("panorama", nargs="?", default=str(DOCS / "synthetic-equirect.jpg"))
+    ap.add_argument("--prefix", default="", help="name outputs docs/<prefix>-viewer.webp/.jpg")
+    ap.add_argument("--phone", action="store_true", help="also save docs/<prefix>-phone.jpg (390 x 844)")
+    a = ap.parse_args()
+    pano = Path(a.panorama).resolve()
+    webp = DOCS / (f"{a.prefix}-viewer.webp" if a.prefix else "demo.webp")
+    still_path = DOCS / (f"{a.prefix}-viewer.jpg" if a.prefix else "viewer.jpg")
     if shutil.which("ffmpeg") is None:
         raise SystemExit("ffmpeg is needed for the viewer still")
     httpd = bind(0, make_handler(str(pano)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{httpd.server_address[1]}/?src={urllib.parse.quote(pano.name)}"
     tmp = Path(tempfile.mkdtemp(prefix="spherepano-gif-"))
+    errors: list[str] = []
+
+    def watch(page) -> None:  # type: ignore[no-untyped-def]
+        page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+        page.on("pageerror", lambda e: errors.append(str(e)))
+
     try:
         with sync_playwright() as pw:
             kw = {"executable_path": CHROME} if os.path.exists(CHROME) else {}
@@ -77,7 +96,7 @@ def main() -> None:
             )
             # recorded at 960 x 540 CSS px and 2x, so the UI text stays legible at README width
             page = browser.new_page(viewport={"width": 960, "height": 540}, device_scale_factor=2)
-
+            watch(page)
             # 1. a still of the normal UI (help pill, controls), as a visitor first sees it
             page.goto(base)
             page.wait_for_selector("body[data-ready='1']", timeout=30000)
@@ -87,32 +106,51 @@ def main() -> None:
             page.evaluate(f"panoView.set({STILL})")
             page.screenshot(path=str(tmp / "viewer.png"))
 
+            if a.phone and a.prefix:  # the normal UI at phone width, as a visitor first sees it
+                ph = browser.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2)
+                watch(ph)
+                ph.goto(base)
+                ph.wait_for_selector("body[data-ready='1']", timeout=30000)
+                ph.evaluate("panoView.set({yaw: 150, pitch: -18, fov: 100, k: 0})")
+                ph.screenshot(path=str(tmp / "phone.png"))
+                ph.close()
+
             # 2. the scripted camera path, one screenshot per frame
             page.close()
             page = browser.new_page(viewport={"width": VIEW_W, "height": VIEW_H}, device_scale_factor=1)
+            watch(page)
             page.goto(base + "&script")
             page.wait_for_selector("body[data-ready='1']", timeout=30000)
             for i, f in enumerate(camera_path()):
                 page.evaluate("s => panoView.set(s)", f)
                 page.screenshot(path=str(tmp / f"f_{i:03d}.png"))
             browser.close()
+        if errors:
+            raise SystemExit("viewer logged errors:\n  " + "\n  ".join(errors))
 
         DOCS.mkdir(exist_ok=True)
         still = ["-i", str(tmp / "viewer.png"), "-vf", "scale=1600:900:flags=lanczos", "-q:v", "3"]
-        still.append(str(DOCS / "viewer.jpg"))
-        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *still], check=True)
+        still.append(str(still_path))
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *still[:-1], *BITEXACT, still[-1]], check=True)
         from PIL import Image
 
         frames = []
         for f in sorted(tmp.glob("f_*.png")):
             im = Image.open(f).convert("RGB")
             frames.append(im.resize((OUT_W, round(im.height * OUT_W / im.width)), Image.LANCZOS))
-        webp = DOCS / "demo.webp"
+        if (tmp / "phone.png").exists():
+            phone = DOCS / f"{a.prefix}-phone.jpg"
+            cmd = ["-i", str(tmp / "phone.png"), "-vf", "scale=390:844:flags=lanczos", "-q:v", "3", str(phone)]
+            subprocess.run(
+                ["ffmpeg", "-y", "-loglevel", "error", *cmd[:-1], *BITEXACT, cmd[-1]],
+                check=True,
+            )
+            print(f"{phone.relative_to(ROOT)}  {phone.stat().st_size // 1024} KB")
         frames[0].save(
             webp, save_all=True, append_images=frames[1:], duration=1000 // FPS, loop=0, quality=72, method=6
         )
         print(f"{webp.relative_to(ROOT)}  {webp.stat().st_size / 1e6:.1f} MB")
-        print(f"{(DOCS / 'viewer.jpg').relative_to(ROOT)}  {(DOCS / 'viewer.jpg').stat().st_size // 1024} KB")
+        print(f"{still_path.relative_to(ROOT)}  {still_path.stat().st_size // 1024} KB")
     finally:
         httpd.shutdown()
         httpd.server_close()

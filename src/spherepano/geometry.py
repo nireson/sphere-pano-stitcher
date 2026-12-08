@@ -139,6 +139,26 @@ def distort_norm(xu: FloatArray, yu: FloatArray, k1: float, k2: float, iters: in
     return xu * scale, yu * scale
 
 
+def distortion_ok(
+    xu: FloatArray, yu: FloatArray, xd: FloatArray, yd: FloatArray, k1: float, k2: float
+) -> NDArray[np.bool_]:
+    """True where ``(xd, yd)`` really is the distorted image of ``(xu, yu)``.
+
+    With barrel distortion (k1 < 0) the radial polynomial turns over at some radius: rays further
+    off-axis than that have no image at all, and Newton's method then returns an arbitrary point,
+    sometimes inside the frame. Such a ray would paint content from a different direction into the
+    panorama (found on a real derived set: a ridge and sky pasted ~75 deg off-axis). Keep only
+    solutions on the rising branch of the polynomial that reproduce the undistorted point."""
+    if k1 == 0 and k2 == 0:
+        return np.ones(np.shape(xu), bool)
+    r2 = xd * xd + yd * yd
+    rising = 1 + 3 * k1 * r2 + 5 * k2 * r2 * r2 > 0
+    bx, by = undistort_norm(xd, yd, k1, k2)
+    ru = np.sqrt(xu * xu + yu * yu)
+    close = np.hypot(bx - xu, by - yu) <= 1e-6 * (1 + ru)
+    return rising & close
+
+
 def pixel_to_cam(
     u: ArrayLike, v: ArrayLike, f: float, cx: float, cy: float, k1: float = 0.0, k2: float = 0.0
 ) -> FloatArray:
@@ -159,6 +179,7 @@ def cam_to_pixel(
     zs = np.where(valid, z, 1.0)
     xu, yu = d[..., 0] / zs, d[..., 1] / zs
     xd, yd = distort_norm(xu, yu, k1, k2)
+    valid &= distortion_ok(xu, yu, xd, yd, k1, k2)
     return xd * f + cx, yd * f + cy, valid
 
 

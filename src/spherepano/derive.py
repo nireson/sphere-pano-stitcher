@@ -392,7 +392,7 @@ def coverage_mask(
         d = d @ np.asarray(frame, np.float64)
     seen = np.zeros((h, w), bool)
     # the distortion is mild; test against the undistorted frame shrunk by a 2 % safety margin
-    from .geometry import distort_norm
+    from .geometry import distort_norm, distortion_ok
 
     for s in shots:
         c = d @ s.R_true  # world -> camera for row vectors
@@ -401,6 +401,7 @@ def coverage_mask(
         xu = np.where(ok, c[..., 0] / np.maximum(z, 1e-6), 0)
         yu = np.where(ok, c[..., 1] / np.maximum(z, 1e-6), 0)
         xd, yd = distort_norm(xu, yu, cam.k1, cam.k2)
+        ok &= distortion_ok(xu, yu, xd, yd, cam.k1, cam.k2)
         u = xd * f + pw / 2
         v = yd * f + ph / 2
         seen |= ok & (u > 0.02 * pw) & (u < 0.98 * pw) & (v > 0.02 * ph) & (v < 0.98 * ph)
