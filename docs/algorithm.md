@@ -31,9 +31,13 @@ flowchart LR
 
 ### 1. Metadata and grouping
 
+*Code: [`metadata.py`](../src/spherepano/metadata.py).*
+
 Every frame's gimbal yaw/pitch/roll gives a starting orientation
 good to a few degrees. Mixed folders are split into panorama sets by capture time, GPS distance,
-altitude and repeated directions. Duplicate frames (the same set copied twice) are dropped.
+altitude and repeated directions. Duplicate frames (the same set copied twice) are dropped. A
+change of image size also starts a new set, and scan says which photos differ, because a resized
+or re-exported frame can't share the set's intrinsics.
 
 ### 2. Features and matching
 
@@ -54,20 +58,20 @@ predicts, and agree on a homography under MAGSAC++ (seeded, for the same reason)
 
 A Levenberg-Marquardt solver written from scratch on NumPy, with analytic Jacobians (checked
 against finite differences in the tests). The unknowns are a rotation per photo, parameterised on
-SO(3) as $R_k = \exp([\omega_k]_\times)\,R_k^{0}$ around the gimbal reading, a shared focal length,
-two radial distortion terms and, optionally, each photo's camera centre $c_k$ plus the distance
-$H$ to a ground plane. It minimises
+SO(3) as $`R_k = \exp([\omega_k]_\times)\,R_k^{0}`$ around the gimbal reading, a shared focal length,
+two radial distortion terms and, optionally, each photo's camera centre $`c_k`$ plus the distance
+$`H`$ to a ground plane. It minimises
 
-$$
+```math
 E = \sum_{\text{matches}} \rho\big(\lVert f_0\,(\hat u_{ab} - d_b)\rVert^2\big)
   + \sum_k \lVert \omega_k \rVert^2_{\Sigma_\omega}
   + \sum_k \lVert c_k - \bar c_k \rVert^2_{\Sigma_c},
 \qquad \rho(s) = \sigma^2 \log\!\left(1 + s/\sigma^2\right)
-$$
+```
 
-where $d_b$ is the measured ray of the match in photo $b$, and $\hat u_{ab}$ is the ray from photo
-$a$ intersected with the scene model and seen again from $b$'s centre. The scene model puts the
-ground on the plane and the sky at infinity. The Cauchy loss $\rho$ is handled with IRLS weights.
+where $`d_b`$ is the measured ray of the match in photo $`b`$, and $`\hat u_{ab}`$ is the ray from photo
+$`a`$ intersected with the scene model and seen again from $`b`$'s centre. The scene model puts the
+ground on the plane and the sky at infinity. The Cauchy loss $`\rho`$ is handled with IRLS weights.
 The priors keep rotations near the gimbal (tighter in tilt than in yaw) and centres near the
 GPS/barometer track. A drone hovering in wind drifts 0.2-0.6 m between shots. That shows up as
 parallax on the ground, which rotations alone cannot explain. The solve runs in three stages:
@@ -120,20 +124,35 @@ their noise.
 Seams earn their keep when the photos disagree, which in a real shoot means things that move. A
 drone takes 1-2 minutes for a sphere set, and clouds a couple of kilometres away cross several
 degrees of sky in that time. `make_figures.py` renders the same shoot with the clouds drifting
-8° from the first frame to the last and composites one alignment three ways:
+8° from the first frame to the last and composites one alignment three ways.
 
-![Moving clouds composited three ways: a feather blend shows doubled, ghosted cloud edges; multi-band along nearest-centre seams cuts a cloud in two with a visible step; graph-cut seams plus multi-band give one clean cloud, with the seam routed around it](blend-ablation.jpg)
+Scoring moving clouds needs care, because there is no single right answer: each photo saw the sky
+at its own moment. So the truth is rendered at all 23 moments, and every 17-pixel (3°) patch of
+composited sky keeps its best match among them
+([`evaluate.moment_error`](../src/spherepano/evaluate.py)). A patch taken whole from one photo
+matches that photo's moment. A ghost matches none. Judging patches rather than single pixels
+matters: per pixel, a doubled edge can match one moment here and another next door, and the
+three composites came out indistinguishable. Over the photographed sky (4° to 40° elevation), the
+share of patches more than 8 levels from every moment is:
 
-* **Feather blend** (every photo averaged in, weighted by distance from its edge): two copies of
-  each cloud edge, offset by however far the cloud moved between the two frames.
+| Compositing | Ghosted sky | Mean distance to nearest moment |
+|---|---|---|
+| Feather blend | 2.9 % | 4.95 levels |
+| Multi-band, nearest-centre seams | 3.7 % | 5.01 levels |
+| Graph-cut seams + multi-band | 2.4 % | 4.90 levels |
+
+![Moving clouds composited three ways, each with its error map against the nearest moment](blend-ablation.jpg)
+
+* **Feather blend** (every photo averaged in, weighted by distance from its edge): each cloud edge
+  is a blend of two positions, a soft smear rather than a sharp double.
 * **Multi-band along nearest-centre seams**: the seam runs straight through moving clouds, and
-  the blend's low-frequency bands mix the two cloud positions along it, leaving faint doubled
-  outlines.
-* **Graph-cut seams + multi-band** (the default): the cut follows open sky between clouds, so each
-  cloud comes from one photo, and the multi-band blend hides the exposure step along the seam.
+  the blend's low-frequency bands mix the two cloud positions along it, leaving a doubled outline.
+  This is the worst of the three.
+* **Graph-cut seams + multi-band** (the default): the cut prefers places where the photos agree,
+  which for moving clouds is mostly open sky, so most clouds come from one photo.
 
-The comparison modes are available on any set: `stitch --blend feather` and
-`stitch --seams nearest`.
+The margin is modest because the synthetic clouds are soft-edged blobs, so even a doubled cloud is
+a faint error. I'd expect a larger gap for crisp moving objects, but I haven't measured it.
 
 ### 7. Hole fill
 
@@ -169,6 +188,15 @@ trusted from 0.6° inside their edge, where the outermost pixels are least relia
 The wider feather costs about 0.3 dB of PSNR on the photographed area (34.0 to 33.7 dB), because
 the bottom of the fade reaches below the 40° line the score uses. I think that is the right trade:
 the old fade was more faithful pixel for pixel and looked like a lid on the sky.
+
+When only some upper-row photos are missing (skipped or blurred shots), the hole reaches down to
+the top of the row below in those directions. The fill then measures how far the hole runs from the
+pole in each column and widens its working cap to take in the whole hole plus the feather. Before
+that, the rim of the cap cut the lower row's clouds along a straight line. The feather follows a
+distance transform of the actual coverage, so the side edges of the remaining upper photos fade
+too, and `stitch` warns that the upper row is incomplete.
+
+![Looking straight up: the hole the photos leave, the default fill, and the fill with five of the eight upper photos removed](fill.jpg)
 
 A sector missing from a partial set (an interrupted shoot or dropped frames) is not invented. A
 hole that covers less than half of its rows doesn't count as part of the polar cap. If it is larger
@@ -226,11 +254,13 @@ The textbook parts, and where they come from:
 * K. He, J. Sun and X. Tang, "Guided image filtering," *ECCV* 2010. The edge-aware filter in the
   tone balance.
 
-What is mine rather than from these papers: the drift term (per-photo camera centres and a ground
-plane solved inside the same bundle adjustment, with the drone's barometer track as a prior, and
-the choice between that and a pure-rotation model made from the reprojection error), using the
-gimbal readings both as the starting point and as a prior and a guide for matching, the
-cloud-rejecting sky prior the zenith membrane is solved from, the irregular feather into it, and
-scoring every stitch against a rendered ground truth in the solution's own frame. Brown and Lowe's
-model is rotation-only, which is exactly the "camera spinning in place" assumption a drifting drone
-breaks.
+What I think is new here is the combination, not any single piece. Solving camera position
+against a plane is not new in itself: Hugin's optimiser has per-image translation (TrX/TrY/TrZ)
+and a plane orientation for mosaic work, set up by hand. What this pipeline adds is choosing
+between the drift model and a pure-rotation model automatically from the reprojection error,
+holding the camera centres to the drone's barometer/GPS track as a prior, using the gimbal readings
+as the starting point, a prior and a guide for matching, the cloud-rejecting sky prior the zenith
+membrane is solved from with the irregular feather into it, and scoring every stitch against a
+rendered ground truth in the solution's own frame. Brown and Lowe's model is rotation-only, which
+is the "camera spinning in place" assumption a drifting drone breaks.
+
