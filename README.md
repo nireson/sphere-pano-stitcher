@@ -20,22 +20,21 @@ real drone shoot. The ground truth is in [docs/synthetic-ground-truth.jpg](docs/
 
 ## Why I built this
 
-I shoot sphere panoramas with a drone. The web-based stitcher I started from, like most quick
-stitchers, treated the shoot as a camera spinning in place and feathered every photo into its
-neighbours. On drone sets that left doubled trees and broken roads on the ground, brightness bands
-between frames, a line where the image wraps around, and a smeared patch over the zenith. Each of
-those has a known cause and a known fix in the computer-vision literature, so I rebuilt the
-pipeline to deal with them one at a time. The biggest single gain came from modelling the drone's
-drift in the wind between shots instead of assuming it holds still: on my own sets that roughly
-halved the alignment error on the ground.
+I shoot sphere panoramas with a drone. Most quick stitchers treat a shoot like that as a camera
+spinning in place and feather every photo into its neighbours. On drone sets that leaves doubled
+trees and broken roads on the ground, brightness bands between frames, a line where the image wraps
+around, and a smeared patch over the zenith. Each of those has a known cause and a known fix in the
+computer-vision literature, so I wrote a pipeline that deals with them one at a time. The most
+unusual part is that it models the drone's drift in the wind between shots instead of assuming it
+holds still, which is where most of the ground-level doubling comes from.
 
 It works with DJI sphere panoramas (it reads the `drone-dji` XMP metadata DJI writes into every
 frame) and with any photo set that carries the same gimbal yaw/pitch/roll tags.
 
 ## Quickstart
 
-Requires [uv](https://docs.astral.sh/uv/). Python 3.12 and all dependencies are pinned in
-`uv.lock` and installed automatically.
+Requires [uv](https://docs.astral.sh/uv/). Python 3.11+ (3.12 by default via `.python-version`) and
+all dependencies are pinned in `uv.lock` and installed automatically.
 
 ```bash
 git clone <this repo> && cd sphere-pano-stitcher
@@ -46,11 +45,12 @@ uv run sphere-pano demo       # synthetic shoot -> stitch -> accuracy report (~1
 uv run sphere-pano view demo-output/stitched/synthetic_360_2048x1024.jpg   # WebGL 360 viewer
 ```
 
-The demo prints how well it recovered the camera orientations it was not told:
+The demo prints how well it recovered the camera orientations it was not told (exact numbers vary a
+little between platforms and OpenCV builds):
 
 ```
-reprojection error      median 0.78 px, rms 1.08 px over 1722 matches
-orientation error       median 0.054 deg, max 0.119 deg (gimbal prior: median 2.22 deg)
+reprojection error      median 0.78 px, rms ~1.1 px over ~1720 matches
+orientation error       median ~0.05 deg, max ~0.12 deg (gimbal prior: median 2.22 deg)
 ```
 
 Your own photos: `uv run sphere-pano stitch /path/to/DCIM --out output`. See
@@ -105,7 +105,7 @@ flowchart LR
 
 ## Architecture and stack
 
-Python 3.12, NumPy, OpenCV (SIFT, FLANN, MAGSAC++, remapping, pyramids), PyMaxflow (graph cuts),
+Python 3.11+, NumPy, OpenCV (SIFT, FLANN, MAGSAC++, remapping, pyramids), PyMaxflow (graph cuts),
 Pillow (EXIF). The viewer is a single static HTML file with plain WebGL 2 and no dependencies.
 
 ```
