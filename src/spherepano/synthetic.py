@@ -42,6 +42,9 @@ _EARTH = np.array(
 )
 
 
+HORIZON_HAZE = np.array([0.55, 0.45, 0.38], np.float32)  # linear BGR of the distant haze at the horizon
+
+
 def _hash2(i: np.ndarray, j: np.ndarray, salt: float) -> np.ndarray:
     """Deterministic pseudo-random value in [0, 1) per integer cell (i, j)."""
     x = np.sin(i * 127.1 + j * 311.7 + salt * 74.7) * 43758.5453
@@ -139,7 +142,7 @@ class Scene:
         col = col * (1 - roof[..., None] * detail) + roof_col * (roof[..., None] * detail)
         # aerial perspective: distant ground fades into a pale haze
         haze = 0.7 * (1.0 - np.exp(-np.maximum(r - 3.0, 0) / 25.0))
-        return col * (1 - haze[..., None]) + np.array([0.55, 0.45, 0.38], np.float32) * haze[..., None]
+        return col * (1 - haze[..., None]) + HORIZON_HAZE * haze[..., None]
 
     def radiance(self, d: FloatArray, centers: FloatArray | None = None) -> np.ndarray:
         """Linear BGR radiance (..., 3) for unit directions (..., 3), seen from ``centers`` (..., 3)
@@ -158,7 +161,11 @@ class Scene:
         t = np.clip(z, 0, 1)[..., None]
         blue = (1 - t) * np.array([0.80, 0.55, 0.35], np.float32) + t * np.array([0.55, 0.20, 0.06], np.float32)
         cloud = np.clip((b + 0.4 * fine - 0.3) * 1.6, 0, 1)
+        low = np.clip(z / 0.05, 0, 1)  # clouds thin out over the last ~3 deg above the horizon ...
+        cloud = cloud * (low * low * (3 - 2 * low))
         sky = blue * (1 - cloud[..., None]) + 0.92 * cloud[..., None]
+        hz = np.clip(1 - z / 0.08, 0, 1)[..., None] ** 2  # ... into the same haze the distant ground fades to
+        sky = sky * (1 - 0.7 * hz) + HORIZON_HAZE * (0.7 * hz)
         s = np.clip((z + 0.01) / 0.04, 0, 1)[..., None]
         s = s * s * (3 - 2 * s)
         return (ground * (1 - s) + sky * s).astype(np.float32)

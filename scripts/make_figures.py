@@ -10,6 +10,7 @@ Runs ``sphere-pano demo --compare`` (synthetic data only, nothing personal), the
   docs/seams.jpg                   graph-cut seams: each photo's region tinted, seams in white
   docs/matches.jpg                 RootSIFT + MAGSAC++ inliers between two neighbouring frames
   docs/drift-crop.jpg              ground detail: truth | rotation-only stitch | drift model
+  docs/opencv-baseline.jpg         OpenCV's stock cv2.Stitcher on the same photos vs. this pipeline
   docs/orientation-error.svg       per-photo orientation error, gimbal angles vs. solved
   docs/results.json                the numbers quoted in the README
 """
@@ -37,6 +38,7 @@ from spherepano.pipeline import Options
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 DRIFT_M = 0.4
+TIMES = "\u00d7"  # multiplication sign
 INK, MUTED, BLUE, ORANGE = "#191919", "#666666", "#257de0", "#f47230"
 
 
@@ -56,17 +58,21 @@ def save_jpg(path: Path, img: np.ndarray, width: int | None = None, q: int = 88)
     print(f"  {path.relative_to(DOCS.parent)}  {img.shape[1]}x{img.shape[0]}  {path.stat().st_size // 1024} KB")
 
 
-def label_panels(panels: list[np.ndarray], titles: list[str], gap: int = 8) -> np.ndarray:
-    """Panels side by side on white, each with a caption above."""
+def label_panels(
+    panels: list[np.ndarray], titles: list[str], gap: int = 8, border: bool = False, size: int = 19
+) -> np.ndarray:
+    """Panels side by side on white, each with a caption above (optionally a 1 px grey frame)."""
     h = max(p.shape[0] for p in panels)
-    cap = 34
+    cap = size + 15
     W = sum(p.shape[1] for p in panels) + gap * (len(panels) - 1)
     canvas = Image.new("RGB", (W, h + cap), "white")
     draw = ImageDraw.Draw(canvas)
-    f = font(19)
+    f = font(size)
     x = 0
     for p, t in zip(panels, titles, strict=True):
         canvas.paste(Image.fromarray(cv2.cvtColor(p, cv2.COLOR_BGR2RGB)), (x, cap))
+        if border:
+            draw.rectangle((x, cap, x + p.shape[1] - 1, cap + p.shape[0] - 1), outline="#9a9a9a")
         draw.text((x + 2, 7), t, fill=INK, font=f)
         x += p.shape[1] + gap
     return cv2.cvtColor(np.asarray(canvas), cv2.COLOR_RGB2BGR)
@@ -204,13 +210,53 @@ def drift_crop(truth: np.ndarray, rot: np.ndarray, full: np.ndarray, zoom: int =
         return cv2.applyColorMap(np.clip(e * 6, 0, 255).astype(np.uint8), cv2.COLORMAP_INFERNO)
 
     e_rot, e_full = (float(np.abs(c.astype(np.float32) - crop(truth)).mean()) for c in (crop(rot), crop(full)))
-    top = label_panels([crop(truth), crop(rot), crop(full)], ["ground truth", "rotation-only model", "drift model"])
-    blank = np.full_like(crop(truth), 255)
-    bottom = label_panels(
-        [blank, err_map(rot), err_map(full)],
-        ["", f"error x6 (mean {e_rot:.1f} levels)", f"error x6 (mean {e_full:.1f} levels)"],
+    top = label_panels(
+        [crop(truth), crop(rot), crop(full)],
+        [f"ground truth ({zoom}{TIMES} zoom)", "rotation-only model", "drift model (full pipeline)"],
+        border=True,
+        size=17,
     )
-    return np.vstack([top, np.full((10, top.shape[1], 3), 255, np.uint8), bottom])
+    bottom = label_panels(
+        [colour_key(ch * zoom, cw * zoom), err_map(rot), err_map(full)],
+        ["error scale", f"error vs. truth, mean {e_rot:.1f} levels", f"error vs. truth, mean {e_full:.1f} levels"],
+        border=True,
+        size=17,
+    )
+    return np.vstack([top, np.full((12, top.shape[1], 3), 255, np.uint8), bottom])
+
+
+def colour_key(h: int, w: int) -> np.ndarray:
+    """A horizontal inferno colour bar with its scale, for the error maps (amplified 6x)."""
+    img = Image.new("RGB", (w, h), "white")
+    draw = ImageDraw.Draw(img)
+    x0, x1, y0, y1 = 24, w - 24, h // 2 - 26, h // 2 + 2
+    ramp = np.tile(np.linspace(0, 255, x1 - x0).astype(np.uint8), (y1 - y0, 1))
+    bar = cv2.cvtColor(cv2.applyColorMap(ramp, cv2.COLORMAP_INFERNO), cv2.COLOR_BGR2RGB)
+    img.paste(Image.fromarray(bar), (x0, y0))
+    draw.rectangle((x0, y0, x1 - 1, y1 - 1), outline="#9a9a9a")
+    f, fs = font(15), font(14)
+    for v in (0, 10, 20, 30, 42):
+        x = x0 + (x1 - x0 - 1) * v / 42.5
+        draw.line((x, y1, x, y1 + 5), fill=MUTED)
+        draw.text((x - 6, y1 + 8), f"{v}", fill=INK, font=fs)
+    draw.text((x0, y1 + 30), "absolute difference from the truth,", fill=MUTED, font=f)
+    draw.text((x0, y1 + 50), f"8-bit levels, shown amplified 6{TIMES}", fill=MUTED, font=f)
+    return cv2.cvtColor(np.asarray(img), cv2.COLOR_RGB2BGR)
+
+
+def baseline_figure(opencv: np.ndarray, ours: np.ndarray, width: int = 880) -> np.ndarray:
+    """OpenCV's stock stitcher next to this pipeline, same photos, same width."""
+
+    def fit(im: np.ndarray) -> np.ndarray:
+        return cv2.resize(im, (width, round(im.shape[0] * width / im.shape[1])), interpolation=cv2.INTER_AREA)
+
+    a, b = fit(opencv), fit(ours)
+    h = max(a.shape[0], b.shape[0])
+    a = cv2.copyMakeBorder(a, 0, h - a.shape[0], 0, 0, cv2.BORDER_CONSTANT, value=(255, 255, 255))
+    b = cv2.copyMakeBorder(b, 0, h - b.shape[0], 0, 0, cv2.BORDER_CONSTANT, value=(255, 255, 255))
+    return label_panels(
+        [a, b], ["OpenCV's stock stitcher (cv2.Stitcher)", "this pipeline: full 360° equirect"], gap=16, border=True
+    )
 
 
 def main() -> None:
@@ -218,7 +264,14 @@ def main() -> None:
     ap.add_argument("--work", default=os.path.join(tempfile.gettempdir(), "spherepano-figures"))
     args = ap.parse_args()
     work = Path(args.work)
-    rc = cli_main(["demo", "--out", str(work), "--compare", "--drift", str(DRIFT_M)])
+    import contextlib
+    import io
+
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = cli_main(["demo", "--out", str(work), "--compare", "--drift", str(DRIFT_M)])
+    log = buf.getvalue()
+    print(log)
     if rc:
         raise SystemExit(rc)
     st = work / "stitched"
@@ -234,6 +287,9 @@ def main() -> None:
     save_jpg(DOCS / "seams.jpg", seams, 1800)
     save_jpg(DOCS / "matches.jpg", matches_figure(work / "photos", 9, 10), q=90)
     save_jpg(DOCS / "drift-crop.jpg", drift_crop(truth, rot, pano), q=92)
+    cvst = cv2.imread(str(work / "compare" / "opencv" / "opencv_stitcher.jpg"))
+    if cvst is not None:
+        save_jpg(DOCS / "opencv-baseline.jpg", baseline_figure(cvst, pano), q=88)
 
     shots = synthetic.plan_shots(drift_m=DRIFT_M)
     report = json.loads((st / "synthetic_report.json").read_text())
@@ -253,10 +309,10 @@ def main() -> None:
         rots = [np.array(R) for R in rep["alignment"]["rotations"]]
         acc = synthetic.rotation_accuracy(rots, np.array(rep["alignment"]["level"]), shots)
         img = cv2.imread(str(path.parent / rep["result"]["outputs"]["panorama"]))
-        t = truth if key == "full" else None
-        if t is None:  # truth in this variant's own frame (it differs by a gauge rotation)
-            opt = Options(tone_balance=0.0, auto_exposure=False)
-            t = evaluate.truth_u8(synthetic.Scene(seed=1), img.shape[1], acc.frame, opt)
+        # truth rendered fresh in this variant's own frame (it differs by a gauge rotation), exactly
+        # as the demo scores it; the saved truth JPEG has its own compression error
+        opt = Options(tone_balance=0.0, auto_exposure=False)
+        t = evaluate.truth_u8(synthetic.Scene(seed=1), img.shape[1], acc.frame, opt)
         sc = evaluate.score(img, t, acc)
         results["variants"][key] = {
             "orientation_median_deg": round(acc.median_deg, 3),
@@ -268,8 +324,20 @@ def main() -> None:
             ),
             "parallax_model": rep["result"]["parallax_model"],
         }
+    cvst_path = work / "compare" / "opencv" / "opencv_stitcher.jpg"
+    if cvst_path.exists():
+        im = cv2.imread(str(cvst_path))
+        results["opencv_stitcher"] = {
+            "width": im.shape[1],
+            "height": im.shape[0],
+            "empty_fraction": round(float((im.max(axis=2) < 3).mean()), 3),
+        }
     (DOCS / "results.json").write_text(json.dumps(results, indent=1) + "\n")
     print("  docs/results.json")
+    # the README's sample report: the "Results" block of this very run
+    block = log[log.index("Results (full pipeline)") :].split("\n\n")[0]
+    (DOCS / "demo-report.txt").write_text(block.rstrip() + "\n")
+    print("  docs/demo-report.txt")
     print(json.dumps(results, indent=1))
 
 

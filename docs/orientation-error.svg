@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
 <title id='t'>Orientation error per photo</title>
-<desc id='d'>Gimbal angles: median 2.12 degrees. After bundle adjustment: median 0.028 degrees.</desc>
+<desc id='d'>Gimbal angles: median 2.12 degrees. After bundle adjustment: median 0.027 degrees.</desc>
 <rect width="760" height="320" fill="#ffffff"/>
 <text x="64" y="20" font-size="14" font-weight="600" fill="#191919">Orientation error per photo (degrees, log scale)</text>
 <line x1="64" x2="744" y1="243.8" y2="243.8" stroke="#e6e6e6" stroke-width="1"/>
@@ -20,77 +20,77 @@
 <line x1="717.4" x2="741.0" y1="272" y2="272" stroke="#bdbdbd"/>
 <text x="729.2" y="288" font-size="11" text-anchor="middle" fill="#666666">nadir</text>
 <text x="404.0" y="312" font-size="11" text-anchor="middle" fill="#666666">photo, by gimbal pitch row</text>
-<line x1="78.8" x2="78.8" y1="78.1" y2="199.4" stroke="#d0d0d0" stroke-width="1"/>
+<line x1="78.8" x2="78.8" y1="78.1" y2="201.9" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="78.8" cy="78.1" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 1, gimbal angles: 5.429°</title></circle>
-<circle cx="78.8" cy="199.4" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 1, bundle adjusted: 0.054°</title></circle>
-<line x1="108.3" x2="108.3" y1="108.8" y2="220.3" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="78.8" cy="201.9" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 1, bundle adjusted: 0.049°</title></circle>
+<line x1="108.3" x2="108.3" y1="108.8" y2="262.0" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="108.3" cy="108.8" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 2, gimbal angles: 1.690°</title></circle>
-<circle cx="108.3" cy="220.3" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 2, bundle adjusted: 0.024°</title></circle>
-<line x1="137.9" x2="137.9" y1="110.7" y2="202.8" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="108.3" cy="262.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 2, bundle adjusted: 0.003°</title></circle>
+<line x1="137.9" x2="137.9" y1="110.7" y2="219.7" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="137.9" cy="110.7" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 3, gimbal angles: 1.570°</title></circle>
-<circle cx="137.9" cy="202.8" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 3, bundle adjusted: 0.047°</title></circle>
-<line x1="167.5" x2="167.5" y1="144.2" y2="210.7" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="137.9" cy="219.7" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 3, bundle adjusted: 0.025°</title></circle>
+<line x1="167.5" x2="167.5" y1="144.2" y2="216.1" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="167.5" cy="144.2" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 4, gimbal angles: 0.440°</title></circle>
-<circle cx="167.5" cy="210.7" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 4, bundle adjusted: 0.035°</title></circle>
-<line x1="197.0" x2="197.0" y1="110.1" y2="216.9" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="167.5" cy="216.1" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 4, bundle adjusted: 0.029°</title></circle>
+<line x1="197.0" x2="197.0" y1="110.1" y2="233.4" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="197.0" cy="110.1" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 5, gimbal angles: 1.605°</title></circle>
-<circle cx="197.0" cy="216.9" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 5, bundle adjusted: 0.028°</title></circle>
-<line x1="226.6" x2="226.6" y1="78.3" y2="224.2" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="197.0" cy="233.4" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 5, bundle adjusted: 0.015°</title></circle>
+<line x1="226.6" x2="226.6" y1="78.3" y2="223.2" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="226.6" cy="78.3" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 6, gimbal angles: 5.376°</title></circle>
-<circle cx="226.6" cy="224.2" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 6, bundle adjusted: 0.021°</title></circle>
-<line x1="256.2" x2="256.2" y1="97.7" y2="219.0" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="226.6" cy="223.2" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 6, bundle adjusted: 0.022°</title></circle>
+<line x1="256.2" x2="256.2" y1="97.7" y2="204.5" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="256.2" cy="97.7" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 7, gimbal angles: 2.576°</title></circle>
-<circle cx="256.2" cy="219.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 7, bundle adjusted: 0.026°</title></circle>
-<line x1="285.7" x2="285.7" y1="102.8" y2="229.6" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="256.2" cy="204.5" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 7, bundle adjusted: 0.044°</title></circle>
+<line x1="285.7" x2="285.7" y1="102.8" y2="196.0" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="285.7" cy="102.8" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 8, gimbal angles: 2.123°</title></circle>
-<circle cx="285.7" cy="229.6" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 8, bundle adjusted: 0.017°</title></circle>
-<line x1="315.3" x2="315.3" y1="92.0" y2="237.2" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="285.7" cy="196.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 8, bundle adjusted: 0.061°</title></circle>
+<line x1="315.3" x2="315.3" y1="92.0" y2="224.0" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="315.3" cy="92.0" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 9, gimbal angles: 3.196°</title></circle>
-<circle cx="315.3" cy="237.2" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 9, bundle adjusted: 0.013°</title></circle>
-<line x1="344.9" x2="344.9" y1="83.4" y2="224.2" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="315.3" cy="224.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 9, bundle adjusted: 0.021°</title></circle>
+<line x1="344.9" x2="344.9" y1="83.4" y2="217.2" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="344.9" cy="83.4" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 10, gimbal angles: 4.433°</title></circle>
-<circle cx="344.9" cy="224.2" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 10, bundle adjusted: 0.021°</title></circle>
-<line x1="374.4" x2="374.4" y1="83.9" y2="224.2" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="344.9" cy="217.2" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 10, bundle adjusted: 0.027°</title></circle>
+<line x1="374.4" x2="374.4" y1="83.9" y2="216.1" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="374.4" cy="83.9" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 11, gimbal angles: 4.352°</title></circle>
-<circle cx="374.4" cy="224.2" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 11, bundle adjusted: 0.021°</title></circle>
-<line x1="404.0" x2="404.0" y1="107.2" y2="220.7" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="374.4" cy="216.1" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 11, bundle adjusted: 0.029°</title></circle>
+<line x1="404.0" x2="404.0" y1="107.2" y2="226.5" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="404.0" cy="107.2" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 12, gimbal angles: 1.793°</title></circle>
-<circle cx="404.0" cy="220.7" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 12, bundle adjusted: 0.024°</title></circle>
-<line x1="433.6" x2="433.6" y1="136.4" y2="221.5" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="404.0" cy="226.5" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 12, bundle adjusted: 0.019°</title></circle>
+<line x1="433.6" x2="433.6" y1="136.4" y2="237.3" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="433.6" cy="136.4" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 13, gimbal angles: 0.591°</title></circle>
-<circle cx="433.6" cy="221.5" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 13, bundle adjusted: 0.023°</title></circle>
-<line x1="463.1" x2="463.1" y1="80.4" y2="214.2" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="433.6" cy="237.3" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 13, bundle adjusted: 0.013°</title></circle>
+<line x1="463.1" x2="463.1" y1="80.4" y2="223.4" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="463.1" cy="80.4" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 14, gimbal angles: 4.973°</title></circle>
-<circle cx="463.1" cy="214.2" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 14, bundle adjusted: 0.031°</title></circle>
-<line x1="492.7" x2="492.7" y1="103.7" y2="212.0" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="463.1" cy="223.4" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 14, bundle adjusted: 0.022°</title></circle>
+<line x1="492.7" x2="492.7" y1="103.7" y2="217.3" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="492.7" cy="103.7" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 15, gimbal angles: 2.046°</title></circle>
-<circle cx="492.7" cy="212.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 15, bundle adjusted: 0.033°</title></circle>
-<line x1="522.3" x2="522.3" y1="103.1" y2="207.4" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="492.7" cy="217.3" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 15, bundle adjusted: 0.027°</title></circle>
+<line x1="522.3" x2="522.3" y1="103.1" y2="212.6" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="522.3" cy="103.1" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 16, gimbal angles: 2.097°</title></circle>
-<circle cx="522.3" cy="207.4" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 16, bundle adjusted: 0.040°</title></circle>
-<line x1="551.8" x2="551.8" y1="134.6" y2="241.7" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="522.3" cy="212.6" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 16, bundle adjusted: 0.033°</title></circle>
+<line x1="551.8" x2="551.8" y1="134.6" y2="231.5" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="551.8" cy="134.6" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 17, gimbal angles: 0.633°</title></circle>
-<circle cx="551.8" cy="241.7" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 17, bundle adjusted: 0.011°</title></circle>
-<line x1="581.4" x2="581.4" y1="89.3" y2="200.5" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="551.8" cy="231.5" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 17, bundle adjusted: 0.016°</title></circle>
+<line x1="581.4" x2="581.4" y1="89.3" y2="202.0" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="581.4" cy="89.3" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 18, gimbal angles: 3.546°</title></circle>
-<circle cx="581.4" cy="200.5" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 18, bundle adjusted: 0.052°</title></circle>
-<line x1="611.0" x2="611.0" y1="107.5" y2="204.7" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="581.4" cy="202.0" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 18, bundle adjusted: 0.049°</title></circle>
+<line x1="611.0" x2="611.0" y1="107.5" y2="205.8" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="611.0" cy="107.5" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 19, gimbal angles: 1.772°</title></circle>
-<circle cx="611.0" cy="204.7" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 19, bundle adjusted: 0.044°</title></circle>
-<line x1="640.5" x2="640.5" y1="130.9" y2="223.2" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="611.0" cy="205.8" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 19, bundle adjusted: 0.042°</title></circle>
+<line x1="640.5" x2="640.5" y1="130.9" y2="222.5" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="640.5" cy="130.9" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 20, gimbal angles: 0.728°</title></circle>
-<circle cx="640.5" cy="223.2" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 20, bundle adjusted: 0.022°</title></circle>
-<line x1="670.1" x2="670.1" y1="95.2" y2="207.8" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="640.5" cy="222.5" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 20, bundle adjusted: 0.022°</title></circle>
+<line x1="670.1" x2="670.1" y1="95.2" y2="204.9" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="670.1" cy="95.2" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 21, gimbal angles: 2.835°</title></circle>
-<circle cx="670.1" cy="207.8" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 21, bundle adjusted: 0.039°</title></circle>
-<line x1="699.7" x2="699.7" y1="77.9" y2="209.9" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="670.1" cy="204.9" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 21, bundle adjusted: 0.044°</title></circle>
+<line x1="699.7" x2="699.7" y1="77.9" y2="205.1" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="699.7" cy="77.9" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 22, gimbal angles: 5.459°</title></circle>
-<circle cx="699.7" cy="209.9" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 22, bundle adjusted: 0.036°</title></circle>
-<line x1="729.2" x2="729.2" y1="81.8" y2="205.4" stroke="#d0d0d0" stroke-width="1"/>
+<circle cx="699.7" cy="205.1" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 22, bundle adjusted: 0.043°</title></circle>
+<line x1="729.2" x2="729.2" y1="81.8" y2="206.2" stroke="#d0d0d0" stroke-width="1"/>
 <circle cx="729.2" cy="81.8" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>photo 23, gimbal angles: 4.708°</title></circle>
-<circle cx="729.2" cy="205.4" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 23, bundle adjusted: 0.043°</title></circle>
+<circle cx="729.2" cy="206.2" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>photo 23, bundle adjusted: 0.042°</title></circle>
 <circle cx="69" cy="40" r="5" fill="#f47230"/>
 <text x="79" y="44" font-size="12" fill="#191919">gimbal angles <tspan fill="#666666">(median 2.1°)</tspan></text>
 <circle cx="299" cy="40" r="5" fill="#257de0"/>
-<text x="309" y="44" font-size="12" fill="#191919">after bundle adjustment <tspan fill="#666666">(median 0.028°)</tspan></text>
+<text x="309" y="44" font-size="12" fill="#191919">after bundle adjustment <tspan fill="#666666">(median 0.027°)</tspan></text>
 </svg>

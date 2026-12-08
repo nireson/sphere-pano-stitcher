@@ -10,9 +10,9 @@ render. Under the hood: RootSIFT matching, a bundle adjuster I wrote from scratc
 for the drone's drift between shots, graph-cut seams, multi-band blending and a WebGL viewer. It is
 classical computer vision throughout, with no ML models.
 
-![The WebGL viewer: looking around a stitched synthetic panorama, then swooping into the little-planet view and back](docs/demo.gif)
+<img src="docs/demo.webp" width="800" alt="The WebGL viewer: looking around a stitched synthetic panorama, then swooping into the little-planet view and back">
 
-*The bundled viewer showing a stitched panorama. Regenerate with `scripts/make_demo.sh`.*
+*The bundled viewer showing a stitched synthetic panorama. Regenerate with `scripts/make_demo.sh`.*
 
 ## Results on a synthetic shoot with known ground truth
 
@@ -23,30 +23,54 @@ gets realistic gimbal noise (about 2° of error), its own auto exposure (±0.6 s
 drift**: the virtual drone wanders up to 0.4 m between shots, 50 m above flat ground. The demo then
 stitches the photos and scores the result against the scene rendered directly.
 
-| | Orientation error (median) | PSNR, ground | PSNR, everything photographed |
+| | Orientation error (median) | PSNR, ground | PSNR, all photographed pixels |
 |---|---|---|---|
 | Gimbal angles only, no bundle adjustment | 2.12° | 20.3 dB | 21.1 dB |
-| Bundle adjustment, rotation-only camera model | 0.116° | 32.0 dB | 32.5 dB |
-| **Full pipeline (rotation + drift model)** | **0.028°** | **34.9 dB** | **34.6 dB** |
+| Bundle adjustment, rotation-only camera model | 0.119° | 31.9 dB | 32.5 dB |
+| **Full pipeline (rotation + drift model)** | **0.027°** | **34.0 dB** | **34.0 dB** |
 
-From [`docs/results.json`](docs/results.json), written by `scripts/make_figures.py`. The
-reprojection error of the full solve is 0.58 px median. The drift model is chosen automatically
-because it lowers that error, and it recovers the positions of the 15 ground-facing photos to a
-few centimetres. FLANN's randomised k-d trees make each run's match set a little different, so
-the numbers move by a few thousandths of a degree and up to about 1 dB between runs and platforms. Run `uv run sphere-pano demo --compare` to reproduce the table.
+From [`docs/results.json`](docs/results.json). Matching uses exact nearest neighbours and a seeded
+MAGSAC++, so `uv run sphere-pano demo --compare` gives these same numbers on every run on my Mac.
+Other platforms and OpenCV builds may differ in the last digit. This is the report block from the
+run that made the figures:
+
+```
+Results (full pipeline)
+  reprojection error      median 0.58 px, rms 0.92 px over 3480 matches
+  orientation error       median 0.027 deg, max 0.061 deg (gimbal angles: 2.12 deg, 77x better)
+  drift model             chosen; positions of the 15 ground-facing photos within 5 cm rms (true drift 31 cm rms)
+  PSNR vs. ground truth   34.0 dB photographed area, 34.0 dB ground
+```
+
+The drift model is chosen automatically because it lowers the reprojection error, and it recovers
+the positions of the 15 ground-facing photos to a few centimetres.
 
 | Stitched output | Ground truth (same frame, same tone curve) |
 |---|---|
 | ![Stitched equirectangular panorama of the synthetic scene](docs/synthetic-equirect.jpg) | ![The synthetic scene rendered directly](docs/synthetic-ground-truth.jpg) |
 
 No photo covers the sky more than about 45° above the horizon, as on a real drone shoot, so the
-smooth dome at the top of the stitched image is filled in, not recovered. That region is left out
-of the scores.
+smooth dome at the top of the stitched image (above the last clouds) is filled in, not recovered.
+That region is left out of the scores.
 
-What drift does to the ground, and what modelling it fixes (zoomed 3x; the error maps are the
-absolute difference from the truth, amplified 6x):
+### Compared with OpenCV's stock stitcher
 
-![Ground truth, rotation-only stitch and drift-model stitch of the same patch of road, with error maps](docs/drift-crop.jpg)
+The free, obvious alternative is `cv2.Stitcher`. Here it is on the same 23 photos (PANORAMA mode,
+its default spherical warper, graph-cut seams and multi-band blending, wave correction off because
+it assumes a level horizontal sweep):
+
+![OpenCV's cv2.Stitcher output, a bell-shaped warped mosaic with black corners, next to this pipeline's full equirectangular panorama](docs/opencv-baseline.jpg)
+
+It finishes in about 4 s and produces a 2,762 × 1,382 mosaic that is 43 % empty, bent into an arch
+around the nadir, with no wrap at ±180° and no zenith. That isn't a bug in OpenCV. Its stitcher is
+built for horizontal sweeps and ignores the gimbal metadata, so it has no idea the photos form a
+sphere. Nothing in it can be loaded into a 360 viewer, which is why there is no PSNR for it.
+
+### What modelling drift fixes
+
+Zoomed 3×, with error maps (absolute difference from the truth, amplified 6×):
+
+![Ground truth, rotation-only stitch and drift-model stitch of the same patch of road, with error maps and a colour scale](docs/drift-crop.jpg)
 
 ## Why I built this
 
@@ -70,115 +94,90 @@ all dependencies are pinned in `uv.lock` and installed automatically.
 gh repo clone nireson/sphere-pano-stitcher && cd sphere-pano-stitcher
 uv sync
 
-uv run pytest                     # unit + end-to-end tests (about 20-30 s)
+uv run pytest                     # unit + end-to-end tests (about 25-40 s)
 uv run sphere-pano demo           # synthetic shoot -> stitch -> accuracy report (about 20 s)
-uv run sphere-pano demo --compare # also stitch without bundle adjustment and without the drift model
+uv run sphere-pano demo --compare # also gimbal-only, rotation-only and OpenCV's stitcher (about 50 s)
 uv run sphere-pano view demo-output/stitched/synthetic_360_2048x1024.jpg   # WebGL 360 viewer
 ```
 
-The demo ends with a report like this:
-
-```
-Results (full pipeline)
-  reprojection error      median 0.58 px, rms 0.91 px over 3479 matches
-  orientation error       median 0.033 deg, max 0.066 deg (gimbal angles: 2.12 deg, 64x better)
-  drift model             chosen; positions of the 15 ground-facing photos within 6 cm rms (true drift 31 cm rms)
-  PSNR vs. ground truth   33.9 dB photographed area, 33.8 dB ground
-```
-
-`--drift 0` gives a drone that hovers perfectly. The drift model is then not chosen, and the
-orientation error is about 0.04°.
+`--drift 0` gives a drone that hovers perfectly. The drift model is then not chosen.
 
 Your own photos: `uv run sphere-pano stitch /path/to/DCIM --out output`. See
 [docs/your-own-photos.md](docs/your-own-photos.md) for options, privacy notes and troubleshooting.
 
 ## How it works
 
+The full write-up, with the bundle-adjustment cost function and a figure for each stage, is in
+**[docs/algorithm.md](docs/algorithm.md)**. In short:
+
 ```mermaid
 flowchart LR
-    A[JPEGs + gimbal XMP] --> B[Group into sets<br/>time, GPS, altitude, directions]
-    B --> C[RootSIFT features]
-    C --> D[Guided matching<br/>ratio test + MAGSAC++]
-    D --> E[Bundle adjustment<br/>robust Levenberg-Marquardt]
-    E --> F[Exposure, white balance,<br/>vignetting in linear light]
-    F --> G[Graph-cut seams<br/>alpha expansion on the sphere]
-    G --> H[Multi-band blend<br/>periodic, log radiance]
-    H --> I[Zenith fill<br/>harmonic, polar projection]
-    I --> J[Tone map + dither]
-    J --> K[GPano-tagged JPEG<br/>+ little planet]
+    subgraph G[" Geometry "]
+        direction TB
+        A[JPEGs + gimbal XMP] --> B[Group into sets]
+        B --> C[RootSIFT features]
+        C --> D[Guided matching<br/>ratio test + MAGSAC++]
+        D --> E[Bundle adjustment<br/>rotation + drift]
+    end
+    subgraph P[" Photometry "]
+        direction TB
+        F[Exposure gains] --> F2[White balance]
+        F2 --> F3[Vignetting curve]
+    end
+    subgraph C2[" Compositing "]
+        direction TB
+        S[Graph-cut seams] --> H[Multi-band blend]
+        H --> I[Zenith fill<br/>sky prior + membrane]
+        I --> J[Tone map + dither]
+        J --> K[GPano JPEG<br/>+ little planet]
+    end
+    G --> P --> C2
 ```
 
-**1. Metadata and grouping.** Every frame's gimbal yaw/pitch/roll gives a starting orientation
-good to a few degrees. Mixed folders are split into panorama sets by capture time, GPS distance,
-altitude and repeated directions. Duplicate frames (the same set copied twice) are dropped.
-
-**2. Features and matching** ([`features.py`](src/spherepano/features.py)). SIFT on a
-contrast-equalised image, converted to RootSIFT. Only pairs whose prior orientations overlap are
-matched. A match must pass Lowe's ratio test, land near where the gimbal prior predicts, and agree
-on a homography under MAGSAC++.
-
-![Inlier matches between two neighbouring frames](docs/matches.jpg)
-
-**3. Bundle adjustment** ([`bundle.py`](src/spherepano/bundle.py), [`align.py`](src/spherepano/align.py)).
-A Levenberg-Marquardt solver written from scratch on NumPy, with analytic Jacobians (checked
-against finite differences in the tests). The unknowns are a rotation per photo, parameterised on
-SO(3) as $R_k = \exp([\omega_k]_\times)\,R_k^{0}$ around the gimbal reading, a shared focal length,
-two radial distortion terms and, optionally, each photo's camera centre $c_k$ plus the distance
-$H$ to a ground plane. It minimises
-
-$$
-E = \sum_{\text{matches}} \rho\big(\lVert f_0\,(\hat u_{ab} - d_b)\rVert^2\big)
-  + \sum_k \lVert \omega_k \rVert^2_{\Sigma_\omega}
-  + \sum_k \lVert c_k - \bar c_k \rVert^2_{\Sigma_c},
-\qquad \rho(s) = \sigma^2 \log\!\left(1 + s/\sigma^2\right)
-$$
-
-where $d_b$ is the measured ray of the match in photo $b$, and $\hat u_{ab}$ is the ray from photo
-$a$ intersected with the scene model and seen again from $b$'s centre. The scene model puts the
-ground on the plane and the sky at infinity. The Cauchy loss $\rho$ is handled with IRLS weights.
-The priors keep rotations near the gimbal (tighter in tilt than in yaw) and centres near the
-GPS/barometer track. A drone hovering in wind drifts 0.2-0.6 m between shots. That shows up as
-parallax on the ground, which rotations alone cannot explain. The solve runs in three stages:
-rotation only, then rotation vs. drift model chosen by error, then prune outliers and polish. At
-the end it re-levels the horizon against the average gimbal tilt. Sky matches between frames taken
-more than a few seconds apart are dropped first, because clouds move.
-
-![Orientation error per photo: gimbal angles around 0.5-5 degrees, solved orientations around 0.01-0.06 degrees](docs/orientation-error.svg)
-
-**4. Photometric model** ([`photometric.py`](src/spherepano/photometric.py)). Drones auto-expose
-every frame, sometimes stops apart. A robust linear least-squares fit over the overlaps solves
-per-photo exposure, per-channel white balance and a shared radial vignetting curve in linear light,
-with the EXIF exposure as a prior.
-
-**5. Seams** ([`seams.py`](src/spherepano/seams.py)). Alpha-expansion graph cuts (PyMaxflow) on a
-periodic equirect grid. The data term prefers photo centres and avoids blown highlights and crushed
-shadows. The smoothness term is the colour disagreement across the cut, weighted by the true edge
-length on the sphere. The seams end up where the photos agree. `--debug` writes this overlay, one
-tint per source photo:
+1. **Metadata and grouping.** Gimbal yaw/pitch/roll from DJI's XMP gives each frame a starting
+   orientation good to a few degrees. Mixed folders are split into sets by time, GPS, altitude and
+   repeated directions, and duplicate frames are dropped.
+2. **Features and matching.** RootSIFT, exact nearest neighbours, Lowe's ratio test, a guided
+   filter from the gimbal prior and a MAGSAC++ homography check.
+3. **Bundle adjustment.** My own Levenberg-Marquardt solver on SO(3) with analytic Jacobians
+   (checked against finite differences in the tests) and a Cauchy loss. It solves a rotation per
+   photo, the focal length, two distortion terms and, when it lowers the error, each photo's
+   camera centre plus the height of a ground plane, which is what removes drift doubling.
+4. **Photometry.** Per-photo exposure, white balance and a shared vignetting curve, fitted in
+   linear light over the overlaps.
+5. **Seams.** Alpha-expansion graph cuts on a periodic equirect grid, weighted by true edge length
+   on the sphere. `--debug` writes the overlay below.
+6. **Blending.** Laplacian pyramids in log radiance on a canvas that wraps at ±180°.
+7. **Zenith fill.** A membrane fill in a pole-centred projection, seeded with a cloud-rejecting
+   sky prior so clouds at the edge of coverage don't bloom up into the dome.
+8. **Output.** Tone balance, a highlight shoulder, dithered 8-bit, and GPano XMP written straight
+   into the JPEG.
 
 ![Graph-cut seams: each photo's region tinted a different colour, seams in white](docs/seams.jpg)
 
-**6. Blending** ([`blend.py`](src/spherepano/blend.py)). Laplacian-pyramid blending in log
-radiance on a canvas that wraps at ±180°, so there is no line where the image's left and right
-edges meet.
+Every stitch also writes a little-planet render:
 
-**7. Hole fill** ([`fill.py`](src/spherepano/fill.py)). The sky above the top row is reprojected
-into a pole-centred image and filled with a coarse-to-fine harmonic (membrane) interpolation of the
-low-passed surrounding sky. The fill starts a little inside the coverage edge, where the outermost
-pixels are least reliable, and is feathered back in over a few degrees.
-
-**8. Output** ([`output.py`](src/spherepano/output.py)). Edge-aware sky/ground tone balance, a soft
-highlight shoulder and dithered 8-bit quantisation. GPano XMP and EXIF are then written straight
-into the JPEG segments. (The demo turns the tone balance and auto exposure off, so its output can
-be compared with the truth pixel for pixel.)
+<img src="docs/synthetic-planet.jpg" width="420" alt="Little-planet render of the stitched synthetic panorama">
 
 **The viewer** ([`viewer/index.html`](src/spherepano/viewer/index.html)) is one static HTML file
-using plain WebGL 2. A single fragment shader casts a ray per pixel. Its projection blends
-continuously from rectilinear to stereographic, as a general perspective projection with the eye
-sliding back from the sphere's centre to its surface, so the little-planet swoop is one animated
-parameter. The local server exposes only the requested panorama, never the folder around it.
+using plain WebGL 2, with no dependencies. A single fragment shader casts a ray per pixel through a
+projection that blends continuously from rectilinear to stereographic, so the little-planet swoop
+is one animated parameter. `sphere-pano view` serves only the requested panorama, never the
+folder around it.
 
-![The viewer's interface](docs/viewer.jpg)
+## Performance
+
+Measured on an M-series Mac with the synthetic set (23 photos, 640 × 480 px):
+
+| Run | Wall time | Peak memory |
+|---|---|---|
+| `demo` (render + stitch at 2,048 px + score) | about 22 s | 1.8 GB |
+| `demo --compare` (four stitches) | about 49 s | 2.0 GB |
+| `stitch --width 8192` | about 27 s | 5.2 GB |
+
+Native-resolution output of a real 12 MP set is about 17,000 × 8,700 px and needs roughly 18 GB of
+RAM, so the output width is capped automatically on machines with less memory. I haven't timed a
+12 MP set for this page, because the only ones I have are my own geotagged flights.
 
 ## Where this is useful
 
@@ -195,9 +194,19 @@ Adapting it for other drones mostly means reading their gimbal metadata in
 [`metadata.py`](src/spherepano/metadata.py). Everything downstream only needs a rough orientation
 per photo.
 
+### Working with me on this kind of thing
+
+If you have drone or 360 imagery that needs stitching, here is what a job usually looks like. I'd
+need the raw frames straight off the card, with their metadata intact, and a note on the drone
+model. You'd get GPano-tagged equirect JPEGs that any 360 host accepts, little-planet renders, a
+copy of the viewer you can put on a static site, and a batch script for future flights. The usual
+adaptations are reading another manufacturer's gimbal metadata, branding the viewer, and tuning
+the sky fill or tone for a particular look. You can find me through my GitHub profile,
+[@nireson](https://github.com/nireson).
+
 ## Architecture and stack
 
-Python 3.11+, NumPy, OpenCV (SIFT, FLANN, MAGSAC++, remapping, pyramids), PyMaxflow (graph cuts),
+Python 3.11+, NumPy, OpenCV (SIFT, MAGSAC++, remapping, pyramids), PyMaxflow (graph cuts),
 Pillow (EXIF). The viewer has no dependencies.
 
 ```
@@ -216,13 +225,13 @@ src/spherepano/
   output.py       GPano XMP + EXIF JPEG writer, little planet
   pipeline.py     end-to-end stitch()
   synthetic.py    ground-truth scene (sky at infinity, ground plane) + drifting-drone shoot
-  evaluate.py     scoring a stitch against the scene: PSNR, orientation and drift error
+  evaluate.py     scoring a stitch against the scene (PSNR, orientation, drift); OpenCV baseline
   viewer/         WebGL 2 viewer (index.html) and a tiny localhost server
   cli.py          sphere-pano scan | stitch | demo | view
 scripts/
-  make_demo.sh    regenerate everything in docs/ (figures, results.json, viewer still, demo.gif)
-  make_figures.py figures + results.json from a demo run
-  make_demo.py    records the viewer GIF frame by frame in headless Chrome (Playwright + ffmpeg)
+  make_demo.sh    regenerate everything in docs/ (figures, results.json, sample report, viewer still, demo.webp)
+  make_figures.py figures, results.json and the sample report from one demo --compare run
+  make_demo.py    records the viewer animation frame by frame in headless Chrome (Playwright)
 tests/            geometry, BA convergence + Jacobian checks, round trip, end to end, drift, CLI, viewer
 ```
 
@@ -242,11 +251,15 @@ tests/            geometry, BA convergence + Jacobian checks, round trip, end to
   recovered exposure differences, GPano tags, sky fill, and the CLI;
 * a drifting-drone shoot: the drift model is chosen, the recovered camera positions match the true
   ones, and the ground scores better than with the rotation-only model;
-* CLI argument checks (bad widths, out-of-range values, missing paths, duplicate photos);
+* the sky fill: a smooth zenith, clouds at the coverage edge not blooming into the dome, and a
+  partial set (a missing horizon sector) neither dragging black into the sky nor going unreported;
+* CLI argument checks (bad widths, out-of-range values, missing paths, duplicate photos, too few
+  photos, a `view` target that is not a JPEG);
 * the viewer server (only the requested file is served, busy ports fall back to a free one) and a
   check that the viewer's CSS cannot keep a hidden overlay on screen.
 
-CI runs ruff, the tests and the demo on Ubuntu and macOS.
+The suite takes about 25-40 s on an M-series Mac. CI runs ruff, the tests and the demo on Ubuntu.
+I run the same checks on macOS locally.
 
 ## Limitations
 
@@ -254,9 +267,11 @@ CI runs ruff, the tests and the demo on Ubuntu and macOS.
   and does not handle a moving camera or photos without gimbal metadata.
 * Parallax is modelled for a flat ground plane only. Tall objects close to the drone can still
   double.
-* The sky above the top row of photos is invented by the fill: a smooth gradient that continues
-  the colours around it. That looks right for clear or evenly overcast skies and plainly smooth
-  under broken cloud.
+* The sky above the top row of photos is invented by the fill: the clear-sky colour around it,
+  continued with the sky's own gradient. That looks right for clear or evenly overcast skies. Under
+  broken cloud the dome is plainly cloudless, and the clouds fade out at the coverage edge.
+* A partial set (dropped frames, an interrupted shoot) leaves its missing sector black, with a
+  warning. I'd rather show the gap than invent half a landscape.
 * The scores above come from a synthetic scene. It has drift, noise and exposure changes, but no
   moving water, lens flare, rolling shutter or trees in the wind.
 * Native-resolution output of a 12 MP set is about 17,000 x 8,700 px and needs roughly 18 GB of

@@ -2,18 +2,18 @@
  "drift_m": 0.4,
  "variants": {
   "full": {
-   "orientation_median_deg": 0.028,
-   "orientation_max_deg": 0.054,
-   "psnr_photographed_db": 34.6,
-   "psnr_ground_db": 34.9,
+   "orientation_median_deg": 0.027,
+   "orientation_max_deg": 0.061,
+   "psnr_photographed_db": 34.0,
+   "psnr_ground_db": 34.0,
    "reprojection_median_px": 0.58,
    "parallax_model": true
   },
   "rotation_only": {
-   "orientation_median_deg": 0.116,
-   "orientation_max_deg": 0.279,
+   "orientation_median_deg": 0.119,
+   "orientation_max_deg": 0.28,
    "psnr_photographed_db": 32.5,
-   "psnr_ground_db": 32.0,
+   "psnr_ground_db": 31.9,
    "reprojection_median_px": 0.73,
    "parallax_model": false
   },
@@ -25,5 +25,10 @@
    "reprojection_median_px": null,
    "parallax_model": false
   }
+ },
+ "opencv_stitcher": {
+  "width": 2762,
+  "height": 1382,
+  "empty_fraction": 0.434
  }
 }
