@@ -33,7 +33,11 @@
     padding: 7px 11px; font-size: 12px; white-space: nowrap; pointer-events: none; transition: opacity .6s; }
   #ctrls button:disabled { opacity: .38; cursor: default; background: transparent; }
   #empty { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
-    color: var(--muted); padding: 0 24px 80px; }
+    color: var(--muted); padding: 0 24px 80px; background-color: #0d1117;
+    /* a faint latitude/longitude grid, the shape of what goes here */
+    background-image: linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px);
+    background-size: calc(100vw / 24) calc(100vh / 12); background-position: -1px -1px; }
   #card { border: 2px dashed rgba(255, 255, 255, .22); border-radius: 18px; padding: 36px 40px; max-width: 420px;
     transition: border-color .2s, color .2s; }
   #card b { color: var(--text); display: block; font-size: 19px; margin-bottom: 8px; }
@@ -49,9 +53,10 @@
   @media (max-width: 700px) { #help { display: none; } #ctrls button, #ctrls label { padding: 8px 9px; } }
   @media (max-width: 480px) {
     #dims { display: none; } #title { max-width: calc(100vw - 28px); }
-    #ctrls { display: grid; grid-template-columns: repeat(3, 1fr); width: calc(100vw - 24px); }
-    #ctrls button, #ctrls label { text-align: center; padding: 9px 4px; }
-    #b-full { grid-column: span 2; } /* 5 controls on a 3-column grid: no empty cell */
+    /* 6 columns: three controls of two columns on the first row, two of three on the second */
+    #ctrls { display: grid; grid-template-columns: repeat(6, 1fr); width: calc(100vw - 24px); }
+    #ctrls button, #ctrls label { text-align: center; padding: 9px 4px; grid-column: span 2; }
+    #ctrls #b-reset, #ctrls #b-full { grid-column: span 3; }
   }
   @media (pointer: coarse) {
     #touch { display: block; position: fixed; left: 50%; transform: translateX(-50%); top: 64px; color: var(--muted);
