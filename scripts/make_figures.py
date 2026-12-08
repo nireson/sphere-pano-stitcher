@@ -9,7 +9,8 @@ Runs ``sphere-pano demo --compare`` (synthetic data only, nothing personal), the
   docs/synthetic-planet.jpg        little-planet render
   docs/seams.jpg                   graph-cut seams: each photo's region tinted, seams in white
   docs/matches.jpg                 RootSIFT + MAGSAC++ inliers between two neighbouring frames
-  docs/drift-crop.jpg              ground detail: truth | rotation-only stitch | drift model
+  docs/drift-crop.jpg              ground detail at 1.5 m drift: truth | rotation-only | drift model
+  docs/drift-sweep.svg             ground PSNR and orientation error vs. drift, both models
   docs/opencv-baseline.jpg         OpenCV's stock cv2.Stitcher on the same photos vs. this pipeline
   docs/orientation-error.svg       per-photo orientation error, gimbal angles vs. solved
   docs/results.json                the numbers quoted in the README
@@ -38,6 +39,7 @@ from spherepano.pipeline import Options
 
 DOCS = Path(__file__).resolve().parent.parent / "docs"
 DRIFT_M = 0.4
+SWEEP_M = (0.0, 0.4, 0.8, 1.5)  # drift amplitudes for the sweep figure
 TIMES = "\u00d7"  # multiplication sign
 INK, MUTED, BLUE, ORANGE = "#191919", "#666666", "#257de0", "#f47230"
 
@@ -63,7 +65,7 @@ def label_panels(
 ) -> np.ndarray:
     """Panels side by side on white, each with a caption above (optionally a 1 px grey frame)."""
     h = max(p.shape[0] for p in panels)
-    cap = size + 15
+    cap = round(size * 1.6)
     W = sum(p.shape[1] for p in panels) + gap * (len(panels) - 1)
     canvas = Image.new("RGB", (W, h + cap), "white")
     draw = ImageDraw.Draw(canvas)
@@ -73,7 +75,7 @@ def label_panels(
         canvas.paste(Image.fromarray(cv2.cvtColor(p, cv2.COLOR_BGR2RGB)), (x, cap))
         if border:
             draw.rectangle((x, cap, x + p.shape[1] - 1, cap + p.shape[0] - 1), outline="#9a9a9a")
-        draw.text((x + 2, 7), t, fill=INK, font=f)
+        draw.text((x + 2, round(size * 0.25)), t, fill=INK, font=f)
         x += p.shape[1] + gap
     return cv2.cvtColor(np.asarray(canvas), cv2.COLOR_RGB2BGR)
 
@@ -184,13 +186,18 @@ def matches_figure(photos_dir: Path, a: int, b: int) -> np.ndarray:
         cv2.circle(over, q, 3, (60, 220, 255), -1, cv2.LINE_AA)
     canvas = cv2.addWeighted(over, 0.85, canvas, 0.15, 0)
     title = f"{len(pa)} inlier matches between photos {a + 1} and {b + 1} (90 drawn)"
-    return label_panels([canvas], [title])
+    return label_panels([canvas], [title], size=26)
 
 
-def drift_crop(truth: np.ndarray, rot: np.ndarray, full: np.ndarray, zoom: int = 3) -> np.ndarray:
-    """Find the ground window where the rotation-only stitch differs most from the truth."""
+def drift_crop(
+    truth: np.ndarray, rot: np.ndarray, full: np.ndarray, truth_rot: np.ndarray, zoom: int = 3
+) -> np.ndarray:
+    """Find the ground window where the rotation-only stitch differs most from the truth.
+
+    Each stitch is compared with the truth rendered in its own solved frame (``truth_rot`` for the
+    rotation-only one), so a global gauge rotation isn't counted as error."""
     H, W = truth.shape[:2]
-    err = np.abs(rot.astype(np.float32) - truth.astype(np.float32)).mean(2)
+    err = np.abs(rot.astype(np.float32) - truth_rot.astype(np.float32)).mean(2)
     err[: int(H * 0.6)] = 0  # ground well below the horizon only
     cw, ch = 150, 90
     score = cv2.boxFilter(err, -1, (cw, ch), normalize=True)
@@ -205,22 +212,23 @@ def drift_crop(truth: np.ndarray, rot: np.ndarray, full: np.ndarray, zoom: int =
         c = im[y0 : y0 + ch, x0 : x0 + cw]
         return cv2.resize(c, (cw * zoom, ch * zoom), interpolation=cv2.INTER_NEAREST)
 
-    def err_map(im: np.ndarray) -> np.ndarray:
-        e = np.abs(crop(im).astype(np.float32) - crop(truth).astype(np.float32)).mean(2)
+    def err_map(im: np.ndarray, ref: np.ndarray) -> np.ndarray:
+        e = np.abs(crop(im).astype(np.float32) - crop(ref).astype(np.float32)).mean(2)
         return cv2.applyColorMap(np.clip(e * 6, 0, 255).astype(np.uint8), cv2.COLORMAP_INFERNO)
 
-    e_rot, e_full = (float(np.abs(c.astype(np.float32) - crop(truth)).mean()) for c in (crop(rot), crop(full)))
+    e_rot = float(np.abs(crop(rot).astype(np.float32) - crop(truth_rot)).mean())
+    e_full = float(np.abs(crop(full).astype(np.float32) - crop(truth)).mean())
     top = label_panels(
         [crop(truth), crop(rot), crop(full)],
-        [f"ground truth ({zoom}{TIMES} zoom)", "rotation-only model", "drift model (full pipeline)"],
+        [f"ground truth ({zoom}{TIMES} zoom)", "rotation-only model", "drift model (this pipeline)"],
         border=True,
-        size=17,
+        size=26,
     )
     bottom = label_panels(
-        [colour_key(ch * zoom, cw * zoom), err_map(rot), err_map(full)],
-        ["error scale", f"error vs. truth, mean {e_rot:.1f} levels", f"error vs. truth, mean {e_full:.1f} levels"],
+        [colour_key(ch * zoom, cw * zoom), err_map(rot, truth_rot), err_map(full, truth)],
+        ["error scale", f"error: mean {e_rot:.1f} levels", f"error: mean {e_full:.1f} levels"],
         border=True,
-        size=17,
+        size=26,
     )
     return np.vstack([top, np.full((12, top.shape[1], 3), 255, np.uint8), bottom])
 
@@ -234,13 +242,13 @@ def colour_key(h: int, w: int) -> np.ndarray:
     bar = cv2.cvtColor(cv2.applyColorMap(ramp, cv2.COLORMAP_INFERNO), cv2.COLOR_BGR2RGB)
     img.paste(Image.fromarray(bar), (x0, y0))
     draw.rectangle((x0, y0, x1 - 1, y1 - 1), outline="#9a9a9a")
-    f, fs = font(15), font(14)
+    f, fs = font(20), font(19)
     for v in (0, 10, 20, 30, 42):
         x = x0 + (x1 - x0 - 1) * v / 42.5
         draw.line((x, y1, x, y1 + 5), fill=MUTED)
-        draw.text((x - 6, y1 + 8), f"{v}", fill=INK, font=fs)
-    draw.text((x0, y1 + 30), "absolute difference from the truth,", fill=MUTED, font=f)
-    draw.text((x0, y1 + 50), f"8-bit levels, shown amplified 6{TIMES}", fill=MUTED, font=f)
+        draw.text((x - 8, y1 + 8), f"{v}", fill=INK, font=fs)
+    draw.text((x0, y1 + 40), "absolute difference from the", fill=MUTED, font=f)
+    draw.text((x0, y1 + 66), f"truth in 8-bit levels, shown 6{TIMES}", fill=MUTED, font=f)
     return cv2.cvtColor(np.asarray(img), cv2.COLOR_RGB2BGR)
 
 
@@ -255,8 +263,139 @@ def baseline_figure(opencv: np.ndarray, ours: np.ndarray, width: int = 880) -> n
     a = cv2.copyMakeBorder(a, 0, h - a.shape[0], 0, 0, cv2.BORDER_CONSTANT, value=(255, 255, 255))
     b = cv2.copyMakeBorder(b, 0, h - b.shape[0], 0, 0, cv2.BORDER_CONSTANT, value=(255, 255, 255))
     return label_panels(
-        [a, b], ["OpenCV's stock stitcher (cv2.Stitcher)", "this pipeline: full 360° equirect"], gap=16, border=True
+        [a, b],
+        ["OpenCV's stock stitcher (cv2.Stitcher)", "this pipeline: full 360° equirect"],
+        gap=16,
+        border=True,
+        size=36,
     )
+
+
+def stitch_and_score(photos_dir: Path, out: Path, drift_m: float, parallax: bool) -> dict[str, float]:
+    """Stitch a synthetic shoot the way ``demo`` does and score it against a fresh truth."""
+    from spherepano.pipeline import stitch
+
+    photos = scan([str(photos_dir)]).sets[0].photos
+    opt = Options(
+        width=2048,
+        seam_width=2048,
+        center="north",
+        tone_balance=0.0,
+        auto_exposure=False,
+        parallax="auto" if parallax else False,
+        planet=False,
+        name="sweep",
+    )
+    res = stitch(photos, str(out), opt, log=lambda _m: None)
+    shots = synthetic.plan_shots(drift_m=drift_m)
+    acc = synthetic.rotation_accuracy(res["model"].rotations, res["model"].level, shots)
+    truth = evaluate.truth_u8(synthetic.Scene(seed=1), res["width"], acc.frame, opt)
+    sc = evaluate.score(cv2.imread(res["outputs"]["panorama"]), truth, acc)
+    return {
+        "drift_m": drift_m,
+        "orientation_median_deg": round(acc.median_deg, 3),
+        "psnr_ground_db": round(sc.psnr_ground, 1),
+        "panorama": res["outputs"]["panorama"],
+        "truth": truth,
+    }
+
+
+def drift_sweep(work: Path) -> list[dict]:
+    rows = []
+    for d in SWEEP_M:
+        base = work / "sweep" / f"{d:g}"
+        synthetic.write_shoot(str(base / "photos"), width=640, height=480, drift_m=d)
+        rot = stitch_and_score(base / "photos", base / "rotation", d, parallax=False)
+        full = stitch_and_score(base / "photos", base / "full", d, parallax=True)
+        print(
+            f"  drift {d:>4.1f} m: rotation-only {rot['orientation_median_deg']:.3f} deg {rot['psnr_ground_db']:.1f} dB"
+            f" | full {full['orientation_median_deg']:.3f} deg {full['psnr_ground_db']:.1f} dB"
+        )
+        rows.append({"drift_m": d, "rotation_only": rot, "full": full})
+    return rows
+
+
+def sweep_svg(rows: list[dict]) -> str:
+    """Two small panels sharing the x axis (drift): ground PSNR, and orientation error on a log scale."""
+    W, H = 760, 318
+    T, B, PW, GAP, L = 88, 46, 290, 90, 52
+    ph = H - T - B
+    xs = [r["drift_m"] for r in rows]
+    xmax = max(xs) * 1.05
+
+    def px(x0: float, v: float) -> float:
+        return x0 + PW * v / xmax
+
+    panels = [
+        ("ground PSNR vs. truth (dB, higher is better)", "psnr_ground_db", 20.0, 40.0, False, "{:.1f} dB"),
+        ("median orientation error (degrees, log)", "orientation_median_deg", 0.01, 1.0, True, "{:.3f}°"),
+    ]
+    out = [
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" '
+        'font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">',
+        "<title id='t'>Stitch quality as the drone drifts between shots</title>",
+        "<desc id='d'>"
+        + "; ".join(
+            f"drift {r['drift_m']:g} m: rotation-only {r['rotation_only']['psnr_ground_db']} dB, "
+            f"{r['rotation_only']['orientation_median_deg']} deg; full {r['full']['psnr_ground_db']} dB, "
+            f"{r['full']['orientation_median_deg']} deg"
+            for r in rows
+        )
+        + "</desc>",
+        f'<rect width="{W}" height="{H}" fill="#ffffff"/>',
+        f'<text x="{L}" y="20" font-size="14" font-weight="600" fill="{INK}">'
+        "What drift does to a rotation-only stitch (synthetic shoot, 23 photos)</text>",
+    ]
+    for i, (c, name) in enumerate(((ORANGE, "rotation-only bundle adjustment"), (BLUE, "drift model (full pipeline)"))):
+        xx = L + i * 270
+        out.append(f'<line x1="{xx}" x2="{xx + 18}" y1="40" y2="40" stroke="{c}" stroke-width="2"/>')
+        out.append(f'<circle cx="{xx + 9}" cy="40" r="4.5" fill="{c}" stroke="#ffffff" stroke-width="2"/>')
+        out.append(f'<text x="{xx + 24}" y="44" font-size="12" fill="{INK}">{name}</text>')
+    for k, (title, key, lo, hi, log, fmt) in enumerate(panels):
+        x0 = L + k * (PW + GAP)
+
+        def py(v: float, lo: float = lo, hi: float = hi, log: bool = log) -> float:
+            v = min(max(v, lo), hi)
+            f = (math.log10(v) - math.log10(lo)) / (math.log10(hi) - math.log10(lo)) if log else (v - lo) / (hi - lo)
+            return T + ph * (1 - f)
+
+        out.append(f'<text x="{x0}" y="{T - 14}" font-size="12" fill="{MUTED}">{title}</text>')
+        ticks = (0.01, 0.1, 1.0) if log else (20, 25, 30, 35, 40)
+        for v in ticks:
+            yy = py(v)
+            out.append(f'<line x1="{x0}" x2="{x0 + PW}" y1="{yy:.1f}" y2="{yy:.1f}" stroke="#e6e6e6"/>')
+            lab = f"{v:g}°" if log else f"{v:g}"
+            out.append(
+                f'<text x="{x0 - 8}" y="{yy + 4:.1f}" font-size="11" text-anchor="end" fill="{MUTED}">{lab}</text>'
+            )
+        for x in xs:
+            out.append(
+                f'<text x="{px(x0, x):.1f}" y="{T + ph + 18}" font-size="11" text-anchor="middle" fill="{MUTED}">'
+                f"{x:g} m</text>"
+            )
+        out.append(
+            f'<text x="{x0 + PW / 2:.1f}" y="{T + ph + 38}" font-size="11" text-anchor="middle" fill="{MUTED}">'
+            "largest drift from the mean position</text>"
+        )
+        for c, series in ((ORANGE, "rotation_only"), (BLUE, "full")):
+            pts = [(px(x0, r["drift_m"]), py(r[series][key])) for r in rows]
+            out.append(
+                f'<polyline fill="none" stroke="{c}" stroke-width="2" points="'
+                + " ".join(f"{a:.1f},{b:.1f}" for a, b in pts)
+                + '"/>'
+            )
+            for (a, b), r in zip(pts, rows, strict=True):
+                out.append(
+                    f'<circle cx="{a:.1f}" cy="{b:.1f}" r="4.5" fill="{c}" stroke="#ffffff" stroke-width="2">'
+                    f"<title>{r['drift_m']:g} m drift: {fmt.format(r[series][key])}</title></circle>"
+                )
+            a, b = pts[-1]
+            out.append(
+                f'<text x="{a - 8:.1f}" y="{b + (16 if (series == "rotation_only") != log else -10):.1f}" '
+                f'font-size="11" text-anchor="end" fill="{INK}">{fmt.format(rows[-1][series][key])}</text>'
+            )
+    out.append("</svg>")
+    return "\n".join(out) + "\n"
 
 
 def main() -> None:
@@ -277,7 +416,6 @@ def main() -> None:
     st = work / "stitched"
     pano = cv2.imread(str(st / "synthetic_360_2048x1024.jpg"))
     truth = cv2.imread(str(st / "synthetic_ground_truth.jpg"))
-    rot = cv2.imread(str(work / "compare" / "rotation" / "rotation_360_2048x1024.jpg"))
     seams = cv2.imread(str(st / "synthetic_seams.jpg"))
     print("\nWriting figures:")
     DOCS.mkdir(exist_ok=True)
@@ -286,7 +424,6 @@ def main() -> None:
     save_jpg(DOCS / "synthetic-planet.jpg", little_planet(pano, size=960), q=90)
     save_jpg(DOCS / "seams.jpg", seams, 1800)
     save_jpg(DOCS / "matches.jpg", matches_figure(work / "photos", 9, 10), q=90)
-    save_jpg(DOCS / "drift-crop.jpg", drift_crop(truth, rot, pano), q=92)
     cvst = cv2.imread(str(work / "compare" / "opencv" / "opencv_stitcher.jpg"))
     if cvst is not None:
         save_jpg(DOCS / "opencv-baseline.jpg", baseline_figure(cvst, pano), q=88)
@@ -330,8 +467,32 @@ def main() -> None:
         results["opencv_stitcher"] = {
             "width": im.shape[1],
             "height": im.shape[0],
-            "empty_fraction": round(float((im.max(axis=2) < 3).mean()), 3),
+            "empty_fraction": evaluate.empty_fraction(im),
         }
+    print("\nDrift sweep (rotation-only vs. full pipeline):")
+    sweep = drift_sweep(work)
+    (DOCS / "drift-sweep.svg").write_text(sweep_svg(sweep))
+    print("  docs/drift-sweep.svg")
+    worst = sweep[-1]
+    save_jpg(
+        DOCS / "drift-crop.jpg",
+        drift_crop(
+            worst["full"]["truth"],
+            cv2.imread(worst["rotation_only"]["panorama"]),
+            cv2.imread(worst["full"]["panorama"]),
+            worst["rotation_only"]["truth"],
+        ),
+        q=92,
+    )
+    results["drift_sweep"] = [
+        {
+            "drift_m": r["drift_m"],
+            **{
+                k: {m: r[k][m] for m in ("orientation_median_deg", "psnr_ground_db")} for k in ("rotation_only", "full")
+            },
+        }
+        for r in sweep
+    ]
     (DOCS / "results.json").write_text(json.dumps(results, indent=1) + "\n")
     print("  docs/results.json")
     # the README's sample report: the "Results" block of this very run

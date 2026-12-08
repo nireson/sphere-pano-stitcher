@@ -28,10 +28,11 @@ Useful options:
 
 | Option | Effect |
 |---|---|
-| `--width 8192` | Output width. The default is the native resolution (about 17,000 px for a 12 MP drone), which needs a lot of memory and a few minutes. 8192 is much faster. |
+| `--width 8192` | Output width. The default is the native resolution (about 17,000 px for a 12 MP drone), which needs a lot of memory and a few minutes. 8192 is much faster; see the README's performance table for measured times and memory. |
 | `--set N` | Only stitch set N from `scan`. Repeatable. |
 | `--balance 0..1` | How much to even out bright sky against dark ground (default 0.45). |
 | `--ev 0.3` | Brighten (or darken, negative) the result, in stops. |
+| `--keep-exposure` | Keep the photos' own brightness. By default the result is normalised to a mid-grey average and then lifted (by at most one stop) until the brightest clouds reach white. |
 | `--north` | Put north in the middle of the image instead of the first photo's heading. |
 | `--no-fill` | Leave the uncovered sky above the drone black instead of filling it. |
 | `--no-parallax` | Use the pure-rotation model (skip drift correction). |
@@ -62,7 +63,10 @@ Drone photos record where they were taken to within a few metres, which is often
 * **"Very few matching features"**: the frames are mostly water, haze or featureless sky. The
   gimbal angles are used as they are; expect visible seams.
 * **A frame "has few matching features"**: usually a straight-down frame over water or a roof.
-  Its gimbal angles are mostly trusted.
+  Its placement leans on the gimbal angles. If the warning also says it "was moved" several degrees
+  from them, the few matches may be wrong: check that part of the panorama with `--debug`.
+* **A first stitch looks darker or brighter than the photos**: that is the automatic exposure.
+  Use `--keep-exposure` to keep the photos' own brightness, or `--ev 0.3` to nudge it.
 * **Doubled objects close to the drone**: parallax from wind drift is modelled for the ground,
   but not for tall things near the camera (masts, tree tops just below the drone).
 * Run with `--debug` and look at `*_seams.jpg` to see which photo supplied which region.

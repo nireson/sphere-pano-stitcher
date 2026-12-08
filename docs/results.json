@@ -4,7 +4,7 @@
   "full": {
    "orientation_median_deg": 0.027,
    "orientation_max_deg": 0.061,
-   "psnr_photographed_db": 34.0,
+   "psnr_photographed_db": 33.7,
    "psnr_ground_db": 34.0,
    "reprojection_median_px": 0.58,
    "parallax_model": true
@@ -12,7 +12,7 @@
   "rotation_only": {
    "orientation_median_deg": 0.119,
    "orientation_max_deg": 0.28,
-   "psnr_photographed_db": 32.5,
+   "psnr_photographed_db": 32.3,
    "psnr_ground_db": 31.9,
    "reprojection_median_px": 0.73,
    "parallax_model": false
@@ -20,7 +20,7 @@
   "gimbal_only": {
    "orientation_median_deg": 2.123,
    "orientation_max_deg": 5.459,
-   "psnr_photographed_db": 21.1,
+   "psnr_photographed_db": 21.0,
    "psnr_ground_db": 20.3,
    "reprojection_median_px": null,
    "parallax_model": false
@@ -30,5 +30,51 @@
   "width": 2762,
   "height": 1382,
   "empty_fraction": 0.434
- }
+ },
+ "drift_sweep": [
+  {
+   "drift_m": 0.0,
+   "rotation_only": {
+    "orientation_median_deg": 0.036,
+    "psnr_ground_db": 34.1
+   },
+   "full": {
+    "orientation_median_deg": 0.036,
+    "psnr_ground_db": 34.1
+   }
+  },
+  {
+   "drift_m": 0.4,
+   "rotation_only": {
+    "orientation_median_deg": 0.119,
+    "psnr_ground_db": 31.9
+   },
+   "full": {
+    "orientation_median_deg": 0.027,
+    "psnr_ground_db": 34.0
+   }
+  },
+  {
+   "drift_m": 0.8,
+   "rotation_only": {
+    "orientation_median_deg": 0.237,
+    "psnr_ground_db": 29.0
+   },
+   "full": {
+    "orientation_median_deg": 0.029,
+    "psnr_ground_db": 33.6
+   }
+  },
+  {
+   "drift_m": 1.5,
+   "rotation_only": {
+    "orientation_median_deg": 0.411,
+    "psnr_ground_db": 25.9
+   },
+   "full": {
+    "orientation_median_deg": 0.033,
+    "psnr_ground_db": 34.2
+   }
+  }
+ ]
 }

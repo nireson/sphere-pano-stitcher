@@ -91,7 +91,9 @@ into the dome as a soft white plume. Instead it builds a sky prior:
 
 * In each 5° azimuth bin, take the trusted pixels in the last 8° below the coverage edge and keep
   only the darkest 30 %. Under broken cloud that is the clear sky. Under even overcast it is still
-  the cloud deck, so overcast skies stay overcast.
+  the cloud deck, so overcast skies stay overcast. A bin that is still well above the typical bin
+  (heavy cloud right at the edge) is re-estimated from its neighbours, so it can't paint a pale
+  wedge into the dome.
 * Smooth those colours around the circle (20° Gaussian). Azimuths that no photo reaches, on a
   partial set, are interpolated around the circle, never taken as black.
 * Fit how the clear sky changes with elevation across 1° rings of the band. It usually deepens
@@ -99,16 +101,31 @@ into the dome as a soft white plume. Instead it builds a sky prior:
   can't run away.
 
 A coarse-to-fine harmonic (membrane) interpolation of the prior fills the hole. The real photo
-pixels come back through a 5° feather inside the coverage edge, so a cloud at the edge fades into
-the sky instead of streaking upward. The photos are trusted from 0.6° inside their edge, where
-the outermost pixels are least reliable.
+pixels come back through a 10° feather inside the coverage edge. A feather that depends only on
+the distance from the edge draws that edge as one straight line through every cloud (a hard
+circle in the little-planet view), so the fade front is made irregular: a fixed-seed smooth noise
+field with features about 4° across shifts it back and forth, and cloud is faded a little earlier
+than clear sky. Mixing is linear in radiance, which is how thin cloud actually looks; mixing in
+log radiance turned half-faded cloud grey. The irregularity is scaled by $d(1-d)$, where $d$ is
+the depth into the feather, so it vanishes at both ends and never leaves a step. The photos are
+trusted from 0.6° inside their edge, where the outermost pixels are least reliable.
+
+The wider feather costs about 0.3 dB of PSNR on the photographed area (34.0 to 33.7 dB), because
+the bottom of the fade reaches below the 40° line the score uses. I think that is the right trade:
+the old fade was more faithful pixel for pixel and looked like a lid on the sky.
 
 A sector missing from a partial set (an interrupted shoot or dropped frames) is not invented. A
 hole that covers less than half of its rows doesn't count as part of the polar cap. If it is larger
 than 3 % of the image it is left black, and `stitch` says so in the terminal and in the report.
 
-**8. Output** ([`output.py`](../src/spherepano/output.py)). Edge-aware sky/ground tone balance, a soft
-highlight shoulder and dithered 8-bit quantisation. GPano XMP and EXIF are then written straight
+**8. Output** ([`output.py`](../src/spherepano/output.py), [`pipeline.py`](../src/spherepano/pipeline.py)).
+Edge-aware sky/ground tone balance (a self-guided filter on log luminance, so the sky can be
+pulled down against the ground without halos), auto exposure to a mid-grey key, a soft highlight
+shoulder and dithered 8-bit quantisation. A mid-grey key on its own made a bright clear-sky
+scene dull, with white clouds landing at about 175 of 255, so after the key the exposure is lifted,
+by at most one stop, until the 99.5th percentile of luminance reaches the shoulder. Scenes whose
+highlights already get there are left alone. `--keep-exposure` skips all of this and keeps the
+photos' own exposure. GPano XMP and EXIF are then written straight
 into the JPEG segments. (The demo turns the tone balance and auto exposure off, so its output can
 be compared with the truth pixel for pixel.)
 
@@ -119,3 +136,38 @@ sliding back from the sphere's centre to its surface, so the little-planet swoop
 parameter. The local server exposes only the requested panorama, never the folder around it.
 
 ![The viewer's interface](viewer.jpg)
+
+## References
+
+The textbook parts, and where they come from:
+
+* M. Brown and D. G. Lowe, "Automatic panoramic image stitching using invariant features," *IJCV*
+  74(1), 2007. The overall recipe: features, pairwise matching, rotation-only bundle adjustment,
+  gain compensation, multi-band blending.
+* B. Triggs, P. McLauchlan, R. Hartley and A. Fitzgibbon, "Bundle adjustment: a modern synthesis,"
+  *Vision Algorithms: Theory and Practice*, 2000. Levenberg-Marquardt, robust losses, gauge freedom.
+* D. G. Lowe, "Distinctive image features from scale-invariant keypoints," *IJCV* 60(2), 2004.
+  SIFT and the ratio test.
+* R. Arandjelović and A. Zisserman, "Three things everyone should know to improve object
+  retrieval," *CVPR* 2012. RootSIFT.
+* D. Barath, J. Noskova, M. Ivashechkin and J. Matas, "MAGSAC++, a fast, reliable and accurate
+  robust estimator," *CVPR* 2020.
+* Y. Boykov, O. Veksler and R. Zabih, "Fast approximate energy minimization via graph cuts,"
+  *IEEE TPAMI* 23(11), 2001. Alpha-expansion.
+* V. Kwatra, A. Schödl, I. Essa, G. Turk and A. Bobick, "Graphcut textures: image and video
+  synthesis using graph cuts," *SIGGRAPH* 2003. Seams as minimum cuts over colour disagreement.
+* P. J. Burt and E. H. Adelson, "A multiresolution spline with application to image mosaics,"
+  *ACM TOG* 2(4), 1983. Laplacian-pyramid blending.
+* P. Pérez, M. Gangnet and A. Blake, "Poisson image editing," *SIGGRAPH* 2003. Membrane
+  interpolation of a missing region from its boundary.
+* K. He, J. Sun and X. Tang, "Guided image filtering," *ECCV* 2010. The edge-aware filter in the
+  tone balance.
+
+What is mine rather than from these papers: the drift term (per-photo camera centres and a ground
+plane solved inside the same bundle adjustment, with the drone's barometer track as a prior, and
+the choice between that and a pure-rotation model made from the reprojection error), using the
+gimbal readings both as the starting point and as a prior and a guide for matching, the
+cloud-rejecting sky prior the zenith membrane is solved from, the irregular feather into it, and
+scoring every stitch against a rendered ground truth in the solution's own frame. Brown and Lowe's
+model is rotation-only, which is exactly the "camera spinning in place" assumption a drifting drone
+breaks.

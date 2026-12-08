@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 318" width="760" height="318" font-family="-apple-system, Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id='t'>Stitch quality as the drone drifts between shots</title>
+<desc id='d'>drift 0 m: rotation-only 34.1 dB, 0.036 deg; full 34.1 dB, 0.036 deg; drift 0.4 m: rotation-only 31.9 dB, 0.119 deg; full 34.0 dB, 0.027 deg; drift 0.8 m: rotation-only 29.0 dB, 0.237 deg; full 33.6 dB, 0.029 deg; drift 1.5 m: rotation-only 25.9 dB, 0.411 deg; full 34.2 dB, 0.033 deg</desc>
+<rect width="760" height="318" fill="#ffffff"/>
+<text x="52" y="20" font-size="14" font-weight="600" fill="#191919">What drift does to a rotation-only stitch (synthetic shoot, 23 photos)</text>
+<line x1="52" x2="70" y1="40" y2="40" stroke="#f47230" stroke-width="2"/>
+<circle cx="61" cy="40" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"/>
+<text x="76" y="44" font-size="12" fill="#191919">rotation-only bundle adjustment</text>
+<line x1="322" x2="340" y1="40" y2="40" stroke="#257de0" stroke-width="2"/>
+<circle cx="331" cy="40" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"/>
+<text x="346" y="44" font-size="12" fill="#191919">drift model (full pipeline)</text>
+<text x="52" y="74" font-size="12" fill="#666666">ground PSNR vs. truth (dB, higher is better)</text>
+<line x1="52" x2="342" y1="272.0" y2="272.0" stroke="#e6e6e6"/>
+<text x="44" y="276.0" font-size="11" text-anchor="end" fill="#666666">20</text>
+<line x1="52" x2="342" y1="226.0" y2="226.0" stroke="#e6e6e6"/>
+<text x="44" y="230.0" font-size="11" text-anchor="end" fill="#666666">25</text>
+<line x1="52" x2="342" y1="180.0" y2="180.0" stroke="#e6e6e6"/>
+<text x="44" y="184.0" font-size="11" text-anchor="end" fill="#666666">30</text>
+<line x1="52" x2="342" y1="134.0" y2="134.0" stroke="#e6e6e6"/>
+<text x="44" y="138.0" font-size="11" text-anchor="end" fill="#666666">35</text>
+<line x1="52" x2="342" y1="88.0" y2="88.0" stroke="#e6e6e6"/>
+<text x="44" y="92.0" font-size="11" text-anchor="end" fill="#666666">40</text>
+<text x="52.0" y="290" font-size="11" text-anchor="middle" fill="#666666">0 m</text>
+<text x="125.7" y="290" font-size="11" text-anchor="middle" fill="#666666">0.4 m</text>
+<text x="199.3" y="290" font-size="11" text-anchor="middle" fill="#666666">0.8 m</text>
+<text x="328.2" y="290" font-size="11" text-anchor="middle" fill="#666666">1.5 m</text>
+<text x="197.0" y="310" font-size="11" text-anchor="middle" fill="#666666">largest drift from the mean position</text>
+<polyline fill="none" stroke="#f47230" stroke-width="2" points="52.0,142.3 125.7,162.5 199.3,189.2 328.2,217.7"/>
+<circle cx="52.0" cy="142.3" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>0 m drift: 34.1 dB</title></circle>
+<circle cx="125.7" cy="162.5" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>0.4 m drift: 31.9 dB</title></circle>
+<circle cx="199.3" cy="189.2" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>0.8 m drift: 29.0 dB</title></circle>
+<circle cx="328.2" cy="217.7" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1.5 m drift: 25.9 dB</title></circle>
+<text x="320.2" y="233.7" font-size="11" text-anchor="end" fill="#191919">25.9 dB</text>
+<polyline fill="none" stroke="#257de0" stroke-width="2" points="52.0,142.3 125.7,143.2 199.3,146.9 328.2,141.4"/>
+<circle cx="52.0" cy="142.3" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>0 m drift: 34.1 dB</title></circle>
+<circle cx="125.7" cy="143.2" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>0.4 m drift: 34.0 dB</title></circle>
+<circle cx="199.3" cy="146.9" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>0.8 m drift: 33.6 dB</title></circle>
+<circle cx="328.2" cy="141.4" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>1.5 m drift: 34.2 dB</title></circle>
+<text x="320.2" y="131.4" font-size="11" text-anchor="end" fill="#191919">34.2 dB</text>
+<text x="432" y="74" font-size="12" fill="#666666">median orientation error (degrees, log)</text>
+<line x1="432" x2="722" y1="272.0" y2="272.0" stroke="#e6e6e6"/>
+<text x="424" y="276.0" font-size="11" text-anchor="end" fill="#666666">0.01°</text>
+<line x1="432" x2="722" y1="180.0" y2="180.0" stroke="#e6e6e6"/>
+<text x="424" y="184.0" font-size="11" text-anchor="end" fill="#666666">0.1°</text>
+<line x1="432" x2="722" y1="88.0" y2="88.0" stroke="#e6e6e6"/>
+<text x="424" y="92.0" font-size="11" text-anchor="end" fill="#666666">1°</text>
+<text x="432.0" y="290" font-size="11" text-anchor="middle" fill="#666666">0 m</text>
+<text x="505.7" y="290" font-size="11" text-anchor="middle" fill="#666666">0.4 m</text>
+<text x="579.3" y="290" font-size="11" text-anchor="middle" fill="#666666">0.8 m</text>
+<text x="708.2" y="290" font-size="11" text-anchor="middle" fill="#666666">1.5 m</text>
+<text x="577.0" y="310" font-size="11" text-anchor="middle" fill="#666666">largest drift from the mean position</text>
+<polyline fill="none" stroke="#f47230" stroke-width="2" points="432.0,220.8 505.7,173.0 579.3,145.5 708.2,123.5"/>
+<circle cx="432.0" cy="220.8" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>0 m drift: 0.036°</title></circle>
+<circle cx="505.7" cy="173.0" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>0.4 m drift: 0.119°</title></circle>
+<circle cx="579.3" cy="145.5" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>0.8 m drift: 0.237°</title></circle>
+<circle cx="708.2" cy="123.5" r="4.5" fill="#f47230" stroke="#ffffff" stroke-width="2"><title>1.5 m drift: 0.411°</title></circle>
+<text x="700.2" y="113.5" font-size="11" text-anchor="end" fill="#191919">0.411°</text>
+<polyline fill="none" stroke="#257de0" stroke-width="2" points="432.0,220.8 505.7,232.3 579.3,229.5 708.2,224.3"/>
+<circle cx="432.0" cy="220.8" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>0 m drift: 0.036°</title></circle>
+<circle cx="505.7" cy="232.3" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>0.4 m drift: 0.027°</title></circle>
+<circle cx="579.3" cy="229.5" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>0.8 m drift: 0.029°</title></circle>
+<circle cx="708.2" cy="224.3" r="4.5" fill="#257de0" stroke="#ffffff" stroke-width="2"><title>1.5 m drift: 0.033°</title></circle>
+<text x="700.2" y="240.3" font-size="11" text-anchor="end" fill="#191919">0.033°</text>
+</svg>
