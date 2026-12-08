@@ -1,9 +1,10 @@
 """Filling areas no photo covers (usually the sky straight above the drone).
 
 The hole is reprojected into a pole-centred azimuthal-equidistant image, filled with a harmonic
-(membrane) interpolation of the surrounding sky solved coarse-to-fine, given a little mirrored
-cloud texture, and mapped back. Unlike filling in equirectangular space this gives a smooth dome
-with no radial streaks, and it is feathered into the photos so the coverage edge doesn't show.
+(membrane) interpolation of the low-passed surrounding sky solved coarse-to-fine, and mapped back.
+Unlike filling in equirectangular space this gives a smooth dome with no radial streaks. The fill
+starts a little inside the photos' coverage edge (where the outermost pixels are least reliable)
+and is feathered over a few degrees, so the edge doesn't show.
 """
 
 from __future__ import annotations
@@ -50,33 +51,15 @@ def harmonic_fill(img: np.ndarray, known: np.ndarray, iters_fine: int = 60) -> n
     return est
 
 
-def _reflected_detail(logimg: np.ndarray, known: np.ndarray, P: int, cap_deg: float) -> np.ndarray:
-    """High-frequency texture mirrored inward from just outside the hole, fading with depth."""
-    hole = (~known).astype(np.uint8)
-    if not hole.any():
-        return np.zeros_like(logimg)
-    px_per_deg = P / (2 * cap_deg)
-    sigma = max(1.5, 1.2 * px_per_deg)
-    km = known.astype(np.float32)
-    low = cv2.GaussianBlur(logimg * km[..., None], (0, 0), sigma)
-    low /= np.maximum(cv2.GaussianBlur(km, (0, 0), sigma), 1e-4)[..., None]
-    hp = np.clip((logimg - low) * km[..., None], -0.6, 0.6)
-    dist, lab = cv2.distanceTransformWithLabels(hole, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
-    ky, kx = np.nonzero(hole == 0)
-    hy, hx = np.nonzero(hole)
-    li = lab[hy, hx] - 1
-    by, bx = ky[li], kx[li]
-    ry = np.clip(2 * by - hy, 0, P - 1)
-    rx = np.clip(2 * bx - hx, 0, P - 1)
-    wgt = np.exp(-dist[hy, hx] / (4.0 * px_per_deg)) * known[ry, rx]
-    out = np.zeros_like(logimg)
-    out[hy, hx] = hp[ry, rx] * wgt[:, None]
-    out = cv2.GaussianBlur(out, (0, 0), 0.6)
-    return out * hole[..., None]
-
-
 def _fill_cap(
-    out: np.ndarray, pano: np.ndarray, coverage: np.ndarray, pole: int, far_deg: float, feather_deg: float
+    out: np.ndarray,
+    pano: np.ndarray,
+    coverage: np.ndarray,
+    pole: int,
+    far_deg: float,
+    feather_deg: float,
+    erode_deg: float = 0.6,
+    smooth_deg: float = 2.5,
 ) -> tuple[int, int]:
     """Fill the hole around one pole in place; returns the equirect rows that were rewritten."""
     H, W = coverage.shape
@@ -91,9 +74,24 @@ def _fill_cap(
     my = np.clip((90 - lat) / 180 * H - 0.5, 0, H - 1).astype(np.float32)
     pol = cv2.remap(pano, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
     polc = cv2.remap(coverage.astype(np.float32), mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
-    known = (polc > 0.99) | (rho > cap)
+    px_per_deg = P / (2 * cap)
+    # Trust the photos only a little inside their coverage edge: the outermost pixels of the top
+    # row are partially covered, carry the most vignetting correction and the blend's boundary
+    # ringing. Seeding the membrane with them draws bright radial streaks into the dome.
+    covered = (polc > 0.99).astype(np.uint8)
+    e = max(1, round(erode_deg * px_per_deg))
+    covered = cv2.erode(covered, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * e + 1, 2 * e + 1)))
+    known = (covered > 0) | (rho > cap)
     logpol = np.log(np.maximum(pol, 1e-5)).astype(np.float32)
-    filled = np.exp(harmonic_fill(logpol, known) + _reflected_detail(logpol, known, P, cap))
+    # The membrane gets a low-passed boundary: individual cloud edges would otherwise be smeared
+    # into radial streaks all the way to the pole. (Mirroring cloud texture inward was tried and
+    # dropped: it drew a visible ring and streaks at the coverage edge.)
+    sigma = max(1.0, smooth_deg * px_per_deg)
+    km = known.astype(np.float32)
+    low = cv2.GaussianBlur(logpol * km[..., None], (0, 0), sigma)
+    low /= np.maximum(cv2.GaussianBlur(km, (0, 0), sigma), 1e-4)[..., None]
+    base = np.where(known[..., None], low, logpol)
+    filled = np.exp(harmonic_fill(base, known))
     dist = cv2.distanceTransform(known.astype(np.uint8), cv2.DIST_L2, 5) * (2 * cap / P)
     alpha = np.clip(dist / feather_deg, 0, 1)
     alpha = alpha * alpha * (3 - 2 * alpha)  # 1 = keep the photo
@@ -118,7 +116,7 @@ def _fill_cap(
 
 
 def fill_holes(
-    pano: np.ndarray, coverage: np.ndarray, feather_deg: float = 1.5, log: Log = print
+    pano: np.ndarray, coverage: np.ndarray, feather_deg: float = 4.0, log: Log = print
 ) -> tuple[np.ndarray, dict[str, Any]]:
     """pano: H x W x 3 linear float; coverage: H x W in [0, 1]. Returns the filled pano and info."""
     H, W = coverage.shape
