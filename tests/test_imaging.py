@@ -72,3 +72,36 @@ def test_zenith_hole_is_filled_smoothly() -> None:
 def test_wrap_slices_cover_the_span() -> None:
     assert list(wrap_slices(-10, 30, 100)) == [(90, 100, 0, 10), (0, 20, 10, 30)]
     assert list(wrap_slices(5, 10, 100)) == [(5, 15, 0, 10)]
+
+
+def _sky_with_clouds(H: int = 256, W: int = 512) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    lat = 90 - (np.arange(H) + 0.5) / H * 180
+    blue = np.array([0.6, 0.35, 0.15], np.float32)  # linear BGR
+    pano = np.broadcast_to(blue, (H, W, 3)).copy()
+    cov = (lat < 45)[:, None].repeat(W, 1).astype(np.float32)
+    # bright clouds touching the coverage edge at a few azimuths
+    for x0 in (40, 200, 380):
+        pano[(lat > 30) & (lat < 45), x0 : x0 + 30] = 0.95
+    pano[cov < 0.5] = 0
+    return pano, cov, lat
+
+
+def test_clouds_at_the_coverage_edge_do_not_bloom_into_the_dome() -> None:
+    pano, cov, lat = _sky_with_clouds()
+    out, _ = fill_holes(pano, cov, log=lambda _m: None)
+    dome = out[lat > 55]
+    # the dome continues the clear sky, not the clouds: no column is pulled towards white
+    assert np.abs(dome - np.array([0.6, 0.35, 0.15])).max() < 0.12
+    assert dome.mean(axis=(0, 2)).std() < 0.01  # and it is even all the way round
+
+
+def test_partial_set_does_not_drag_black_into_the_sky() -> None:
+    pano, cov, lat = _sky_with_clouds()
+    # a whole horizon sector without photos (an interrupted shoot)
+    cov[(lat < 45), 100:180] = 0
+    pano[cov < 0.5] = 0
+    out, info = fill_holes(pano, cov, log=lambda _m: None)
+    covered_sky = pano[(cov > 0.5) & (lat[:, None] > 10)]
+    filled_cap = out[lat > 50]
+    assert filled_cap.mean(-1).min() >= covered_sky.mean(-1).min() - 0.02
+    assert info.get("left_black_fraction", 0) > 0  # the gap itself is reported, not invented

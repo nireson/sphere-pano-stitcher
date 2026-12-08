@@ -333,9 +333,15 @@ def group_sets(
         if len(g) < min_photos or dirs < 4:
             s.complete = False
             if dirs < 4 and len(g) >= min_photos:
-                s.warnings.append(f"{len(g)} photos in only {dirs} directions: bursts or brackets, not a panorama.")
+                s.warnings.append(
+                    f"{len(g)} photos in only {dirs} directions: bursts or brackets, not a panorama "
+                    "(a set needs photos in at least 4 distinct directions)."
+                )
             else:
-                s.warnings.append(f"Only {len(g)} photo(s): not a panorama set.")
+                s.warnings.append(
+                    f"Only {len(g)} photo(s): a panorama set needs at least {min_photos} photos "
+                    "in at least 4 distinct directions."
+                )
             small.append(s)
             continue
         if s.coverage < 0.55:

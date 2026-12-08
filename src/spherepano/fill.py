@@ -1,10 +1,12 @@
 """Filling areas no photo covers (usually the sky straight above the drone).
 
-The hole is reprojected into a pole-centred azimuthal-equidistant image, filled with a harmonic
-(membrane) interpolation of the low-passed surrounding sky solved coarse-to-fine, and mapped back.
-Unlike filling in equirectangular space this gives a smooth dome with no radial streaks. The fill
-starts a little inside the photos' coverage edge (where the outermost pixels are least reliable)
-and is feathered over a few degrees, so the edge doesn't show.
+The hole is reprojected into a pole-centred azimuthal-equidistant image and filled with a harmonic
+(membrane) interpolation, solved coarse-to-fine, of a *sky prior*: the clear-sky colour around the
+hole in each azimuth (clouds rejected by a per-azimuth low percentile, then smoothed around the
+circle), continued with the sky's own elevation gradient. Unlike filling in equirectangular space
+this gives a smooth dome with no radial streaks, and unlike seeding the membrane with the raw
+boundary it doesn't draw clouds touching the edge up into the dome. The photos are trusted from a
+little inside their coverage edge and feathered into the fill over a few degrees.
 """
 
 from __future__ import annotations
@@ -51,6 +53,74 @@ def harmonic_fill(img: np.ndarray, known: np.ndarray, iters_fine: int = 60) -> n
     return est
 
 
+def _circular_smooth(v: np.ndarray, sigma_bins: float) -> np.ndarray:
+    """Gaussian smoothing of per-azimuth values (bins x channels) on a circle."""
+    n = len(v)
+    k = np.arange(-n // 2, n - n // 2)
+    g = np.exp(-0.5 * (k / max(sigma_bins, 1e-3)) ** 2)
+    g /= g.sum()
+    G = np.fft.rfft(np.fft.ifftshift(g))
+    return np.fft.irfft(np.fft.rfft(v, axis=0) * G[:, None], n=n, axis=0)
+
+
+def sky_prior(
+    logpol: np.ndarray,
+    band: np.ndarray,
+    phi: np.ndarray,
+    depth: np.ndarray,
+    bins: int = 72,
+    clear_pct: float = 30.0,
+    smooth_deg: float = 20.0,
+) -> tuple[np.ndarray, np.ndarray, int]:
+    """Cloud-rejecting sky colour around the hole, per azimuth bin, plus its trend with elevation.
+
+    ``band``: trusted pixels just outside the hole; ``depth``: their distance from the hole in
+    degrees. In each azimuth bin only the darkest ``clear_pct`` percent are kept: under broken cloud
+    those are the clear sky, under even overcast they are still the cloud deck, so the prior is the
+    background the dome should continue, not the brightest thing touching the edge. Returns
+    (per-bin log colour, log-colour change per degree towards the pole, number of clear pixels).
+    """
+    C = logpol.shape[-1]
+    b = ((phi[band] / (2 * math.pi)) % 1.0 * bins).astype(int) % bins
+    col = logpol[band]
+    dep = depth[band]
+    lum = col.mean(1)
+    prior = np.full((bins, C), np.nan, np.float64)
+    clear = np.zeros(len(b), bool)
+    for i in range(bins):
+        sel = np.flatnonzero(b == i)
+        if len(sel) < 4:
+            continue
+        lo = sel[lum[sel] <= np.percentile(lum[sel], clear_pct)]
+        clear[lo] = True
+        prior[i] = col[lo].mean(0)
+    ok = ~np.isnan(prior[:, 0])
+    if not ok.any():
+        return np.zeros((bins, C)), np.zeros(C), 0
+    if not ok.all():  # azimuths no photo reaches: interpolate around the circle
+        idx = np.arange(bins)
+        for c in range(C):
+            prior[:, c] = np.interp(idx, idx[ok], prior[ok, c], period=bins)
+    prior = _circular_smooth(prior, smooth_deg / (360.0 / bins))
+    # How the clear sky changes with elevation in the band (it usually deepens towards the zenith):
+    # the clear-sky colour of 1-degree rings at increasing distance from the hole, fitted by a line.
+    slope = np.zeros(C)
+    ring = np.floor(dep).astype(int)
+    xs, ys = [], []
+    for r in range(int(ring.max()) + 1 if len(ring) else 0):
+        sel = ring == r
+        if sel.sum() < 50:
+            continue
+        lo = sel & (lum <= np.percentile(lum[sel], clear_pct))
+        xs.append(dep[lo].mean())
+        ys.append(col[lo].mean(0))
+    if len(xs) >= 3:
+        x = np.array(xs) - np.mean(xs)
+        y = np.array(ys)
+        slope = -(x[:, None] * (y - y.mean(0))).sum(0) / max((x * x).sum(), 1e-9)
+    return prior, np.clip(slope, -0.012, 0.012), int(clear.sum())
+
+
 def _fill_cap(
     out: np.ndarray,
     pano: np.ndarray,
@@ -59,7 +129,8 @@ def _fill_cap(
     far_deg: float,
     feather_deg: float,
     erode_deg: float = 0.6,
-    smooth_deg: float = 2.5,
+    band_deg: float = 8.0,
+    trend_deg: float = 15.0,
 ) -> tuple[int, int]:
     """Fill the hole around one pole in place; returns the equirect rows that were rewritten."""
     H, W = coverage.shape
@@ -75,25 +146,37 @@ def _fill_cap(
     pol = cv2.remap(pano, mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
     polc = cv2.remap(coverage.astype(np.float32), mx, my, cv2.INTER_LINEAR, borderMode=cv2.BORDER_WRAP)
     px_per_deg = P / (2 * cap)
+    deg_per_px = 1.0 / px_per_deg
     # Trust the photos only a little inside their coverage edge: the outermost pixels of the top
     # row are partially covered, carry the most vignetting correction and the blend's boundary
-    # ringing. Seeding the membrane with them draws bright radial streaks into the dome.
+    # ringing.
     covered = (polc > 0.99).astype(np.uint8)
     e = max(1, round(erode_deg * px_per_deg))
     covered = cv2.erode(covered, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * e + 1, 2 * e + 1)))
-    known = (covered > 0) | (rho > cap)
+    # Outside the working cap counts as known only where a photo covers it: on a partial set the
+    # uncovered horizon must not feed black into the dome.
+    known = (covered > 0) | ((rho > cap) & (polc > 0.5))
     logpol = np.log(np.maximum(pol, 1e-5)).astype(np.float32)
-    # The membrane gets a low-passed boundary: individual cloud edges would otherwise be smeared
-    # into radial streaks all the way to the pole. (Mirroring cloud texture inward was tried and
-    # dropped: it drew a visible ring and streaks at the coverage edge.)
-    sigma = max(1.0, smooth_deg * px_per_deg)
-    km = known.astype(np.float32)
-    low = cv2.GaussianBlur(logpol * km[..., None], (0, 0), sigma)
-    low /= np.maximum(cv2.GaussianBlur(km, (0, 0), sigma), 1e-4)[..., None]
-    base = np.where(known[..., None], low, logpol)
-    filled = np.exp(harmonic_fill(base, known))
-    dist = cv2.distanceTransform(known.astype(np.uint8), cv2.DIST_L2, 5) * (2 * cap / P)
-    alpha = np.clip(dist / feather_deg, 0, 1)
+    depth = cv2.distanceTransform(known.astype(np.uint8), cv2.DIST_L2, 5) * deg_per_px  # into the photos
+    inside = cv2.distanceTransform((~known).astype(np.uint8), cv2.DIST_L2, 5) * deg_per_px  # into the hole
+
+    # The membrane is solved from a sky prior, not from the raw boundary. Seeding it with the
+    # boundary pixels drew every cloud that touches the coverage edge up into the dome as a soft
+    # white plume. The prior keeps only the clear sky in each azimuth, smoothed over ~20 deg; the
+    # actual photo pixels come back in through the feather below.
+    band = known & (covered > 0) & (depth <= band_deg) & (rho <= cap)
+    prior, slope, _ = sky_prior(logpol, band, phi, depth)
+    bins = len(prior)
+    pb = (((phi / (2 * math.pi)) % 1.0) * bins).astype(np.float32)
+    i0 = np.floor(pb).astype(int) % bins
+    t = (pb - np.floor(pb))[..., None]
+    prior_img = (prior[i0] * (1 - t) + prior[(i0 + 1) % bins] * t).astype(np.float32)
+    filled_log = harmonic_fill(np.where(known[..., None], prior_img, 0).astype(np.float32), known)
+    # continue the sky's elevation trend into the hole, levelling off over ``trend_deg``
+    trend = trend_deg * (1 - np.exp(-inside / trend_deg))
+    filled = np.exp(filled_log + trend[..., None] * slope[None, None, :].astype(np.float32))
+
+    alpha = np.clip(depth / feather_deg, 0, 1)
     alpha = alpha * alpha * (3 - 2 * alpha)  # 1 = keep the photo
     mixed = filled * (1 - alpha[..., None]) + pol * alpha[..., None]
 
@@ -116,7 +199,7 @@ def _fill_cap(
 
 
 def fill_holes(
-    pano: np.ndarray, coverage: np.ndarray, feather_deg: float = 4.0, log: Log = print
+    pano: np.ndarray, coverage: np.ndarray, feather_deg: float = 5.0, log: Log = print
 ) -> tuple[np.ndarray, dict[str, Any]]:
     """pano: H x W x 3 linear float; coverage: H x W in [0, 1]. Returns the filled pano and info."""
     H, W = coverage.shape
@@ -125,7 +208,9 @@ def fill_holes(
     if not hole.any():
         return pano, info
     lat_rows = 90.0 - (np.arange(H) + 0.5) / H * 180.0
-    rows_with_hole = hole.any(axis=1)
+    # A polar hole is one that takes most of its rows. A sector missing from a partial set takes
+    # only some of each row; it must not drag the cap fill down towards the horizon.
+    rows_with_hole = hole.mean(axis=1) > 0.5
     out = pano.copy()
     for pole in (+1, -1):
         sel = rows_with_hole & ((lat_rows > 20) if pole > 0 else (lat_rows < -20))
@@ -141,10 +226,12 @@ def fill_holes(
     # small interior gaps: harmonic fill in equirect space
     if hole.any():
         num, lab_img, stats, _ = cv2.connectedComponentsWithStats(hole.astype(np.uint8), connectivity=8)
+        left = 0
         for c in range(1, num):
             x, y, w, h, area = stats[c]
             if area > 0.03 * H * W:
-                continue  # a big missing region (partial panorama): don't invent half a world
+                left += int(area)  # a big missing region (partial panorama): don't invent half a world
+                continue
             pad = max(16, max(w, h) // 2)
             ya, yb = max(0, y - pad), min(H, y + h + pad)
             xs = np.arange(x - pad, x + w + pad) % W
@@ -153,4 +240,7 @@ def fill_holes(
             f = np.exp(harmonic_fill(np.log(np.maximum(sub, 1e-5)), known))
             out[np.ix_(np.arange(ya, yb), xs)] = np.where(known[..., None], sub, f)
         info["gaps_filled"] = int(num - 1)
+        if left:
+            info["left_black_fraction"] = round(left / (H * W), 4)
+            log(f"fill: {left / (H * W):.1%} of the image has no photo and is too large to fill; left black")
     return out, info

@@ -106,10 +106,12 @@ def stitch(
     options: Options | None = None,
     progress: Callable[[str, float], None] | None = None,
     log: Log = print,
+    set_warnings: list[str] | None = None,
 ) -> dict[str, Any]:
     """Stitch one set and write the panorama, preview, little planet and a JSON report.
 
     Returns the report as a dict, plus the solved :class:`Alignment` under ``"model"``.
+    ``set_warnings`` (e.g. low sphere coverage found by ``scan``) are carried into the report.
     """
     opt = options or Options()
     t0 = time.time()
@@ -193,6 +195,12 @@ def stitch(
         cv2.imwrite(paths["planet"], planet, [cv2.IMWRITE_JPEG_QUALITY, 93])
     prog("Saving", 1.0)
 
+    warnings = list(set_warnings or []) + list(al.warnings)
+    if fill_info.get("left_black_fraction", 0) > 0.002:
+        warnings.append(
+            f"{fill_info['left_black_fraction']:.0%} of the panorama has no photo near the horizon and was left black "
+            "(missing frames?)."
+        )
     result: dict[str, Any] = {
         "outputs": paths,
         "width": W,
@@ -201,7 +209,7 @@ def stitch(
         "alignment": al.stats,
         "parallax_model": al.use_parallax,
         "focal_px": al.f,
-        "warnings": al.warnings,
+        "warnings": warnings,
         "fill": fill_info,
         "options": asdict(opt),
         "seconds": round(time.time() - t0, 1),
