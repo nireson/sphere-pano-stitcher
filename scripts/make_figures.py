@@ -270,8 +270,8 @@ def colour_key(h: int, w: int) -> np.ndarray:
         x = x0 + (x1 - x0 - 1) * v / 42.5
         draw.line((x, y1, x, y1 + 5), fill=MUTED)
         draw.text((x - 8, y1 + 8), f"{v}", fill=INK, font=fs)
-    draw.text((x0, y1 + 40), "absolute difference from the", fill=MUTED, font=f)
-    draw.text((x0, y1 + 66), f"truth in 8-bit levels, shown 6{TIMES}", fill=MUTED, font=f)
+    draw.text((x0, y1 + 40), "absolute error in 8-bit levels;", fill=MUTED, font=f)
+    draw.text((x0, y1 + 66), "the colour saturates at 42", fill=MUTED, font=f)
     return cv2.cvtColor(np.asarray(img), cv2.COLOR_RGB2BGR)
 
 
@@ -297,12 +297,19 @@ def baseline_figure(opencv: np.ndarray, ours: np.ndarray, width: int = 880) -> n
 CLOUD_DRIFT_DEG = 8.0  # how far the clouds move during the moving-cloud shoot
 
 
+GHOST_LEVELS = 8.0  # a 3-degree sky patch further than this from every moment of the shoot is ghosted
+
+
 def blend_ablation(work: Path) -> tuple[np.ndarray, dict]:
     """Seams and blending on a shoot where the clouds move between frames.
 
     The same photos and the same alignment, composited three ways: a feather blend (every photo
     averaged in, no seams), multi-band blending along naive nearest-centre seams, and the full
-    graph-cut seams + multi-band. Moving clouds can't be aligned, so this is where seams matter."""
+    graph-cut seams + multi-band. Moving clouds can't be aligned, so this is where seams matter.
+
+    Scored against the sky as it was at each photo's moment: every 17-pixel (3 degree) patch of
+    composited sky is compared with all 23 moments and keeps its best match. A patch taken whole
+    from one photo matches its own moment; a ghost matches none."""
     from spherepano.pipeline import stitch
 
     base = work / "clouds"
@@ -310,25 +317,46 @@ def blend_ablation(work: Path) -> tuple[np.ndarray, dict]:
     photos = scan([str(base / "photos")]).sets[0].photos
     common = dict(width=2048, seam_width=2048, center="north", tone_balance=0.0, auto_exposure=False, planet=False)
     out = {}
+    model = None
     for mode, kw in (
         ("feather", {"blend_mode": "feather"}),
         ("nearest", {"seam_mode": "nearest"}),
-        ("graphcut", {"debug": True}),
+        ("graphcut", {}),
     ):
         res = stitch(photos, str(base / mode), Options(name=mode, **common, **kw), log=lambda _m: None)
         out[mode] = cv2.imread(res["outputs"]["panorama"])
-        if mode == "graphcut":
-            out["seams"] = cv2.imread(res["outputs"]["seams"])
-    fe, nn, gc = (out[k].astype(np.float32) for k in ("feather", "nearest", "graphcut"))
-    H, W = gc.shape[:2]
-    # the sky window (above the horizon, inside the photographed band) where the naive seams
-    # differ most from the graph cut
-    cw, ch, zoom = 150, 90, 4
-    band = np.zeros((H, W), np.float32)
-    lo, hi = int(H * 0.2), int(H * 0.5)
-    band[lo:hi] = (np.abs(nn - gc).mean(2) + np.abs(fe - gc).mean(2))[lo:hi]
-    sc = cv2.boxFilter(band, -1, (cw, ch))
-    sc[: lo + ch // 2], sc[hi - ch // 2 :] = 0, 0
+        model = res["model"]
+    assert model is not None
+    shots = synthetic.plan_shots(drift_m=DRIFT_M)
+    acc = synthetic.rotation_accuracy(model.rotations, model.level, shots)
+    opt = Options(tone_balance=0.0, auto_exposure=False)
+    scene = synthetic.Scene(seed=1)
+    n = len(shots)
+    H, W = out["graphcut"].shape[:2]
+    lat = 90.0 - (np.arange(H) + 0.5) / H * 180.0
+    rows = (lat > 4.0) & (lat < evaluate.PHOTOGRAPHED_BELOW)  # photographed sky, above the horizon haze
+    moments = [
+        evaluate.truth_u8(scene, W, acc.frame, opt, cloud_shift=math.radians(CLOUD_DRIFT_DEG) * (i / (n - 1) - 0.5))
+        for i in range(n)
+    ]
+    err = {k: evaluate.moment_error(out[k], moments, rows) for k in ("feather", "nearest", "graphcut")}
+    stats = {
+        k: {
+            "moment_error_mean_levels": round(float(e.mean()), 2),
+            "ghost_fraction": round(float((e > GHOST_LEVELS).mean()), 4),
+        }
+        for k, e in err.items()
+    }
+    for k, v in stats.items():
+        print(f"  {k:9s} moment error {v['moment_error_mean_levels']:.2f} levels, ghosted {v['ghost_fraction']:.2%}")
+
+    # the sky window where the two simpler composites ghost most and the graph cut least
+    cw, ch, zoom = 150, 90, 3
+    full = np.zeros((H, W), np.float32)
+    full[rows] = err["feather"] + err["nearest"] - 2 * err["graphcut"]
+    sc = cv2.boxFilter(full, -1, (cw, ch))
+    r = np.flatnonzero(rows)
+    sc[: r[0] + ch // 2], sc[r[-1] - ch // 2 :] = 0, 0
     sc[:, : cw // 2], sc[:, W - cw // 2 :] = 0, 0
     cy, cx = np.unravel_index(np.argmax(sc), sc.shape)
     y0, x0 = cy - ch // 2, cx - cw // 2
@@ -336,22 +364,69 @@ def blend_ablation(work: Path) -> tuple[np.ndarray, dict]:
     def crop(im: np.ndarray, interp: int = cv2.INTER_CUBIC) -> np.ndarray:
         return cv2.resize(im[y0 : y0 + ch, x0 : x0 + cw], (cw * zoom, ch * zoom), interpolation=interp)
 
-    top = label_panels(
-        [crop(out["feather"]), crop(out["nearest"])],
-        ["Feather blend, no seams", "Multi-band, nearest-centre seams"],
-        gap=12,
-        border=True,
-        size=26,
-    )
+    # one mild contrast stretch for all three composites (from the whole photographed sky), so pale
+    # cloud on pale sky reads at README size
+    lo, hi = np.percentile(out["graphcut"][rows], 2), np.percentile(out["graphcut"][rows], 99.8)
+
+    def stretch(im: np.ndarray) -> np.ndarray:
+        return np.clip((im.astype(np.float32) - lo) * 255.0 / max(hi - lo, 1.0), 0, 255).astype(np.uint8)
+
+    def err_crop(k: str) -> np.ndarray:
+        e = np.zeros((H, W), np.float32)
+        e[rows] = err[k]
+        e = crop(e, cv2.INTER_NEAREST)
+        return cv2.applyColorMap(np.clip(e * 6, 0, 255).astype(np.uint8), cv2.COLORMAP_INFERNO)
+
+    names = {
+        "feather": "Feather blend, no seams",
+        "nearest": "Multi-band, nearest-centre seams",
+        "graphcut": "Graph-cut seams + multi-band",
+    }
+    keys = ("feather", "nearest", "graphcut")
+    top = label_panels([stretch(crop(out[k])) for k in keys], [names[k] for k in keys], gap=12, border=True, size=24)
     bottom = label_panels(
-        [crop(out["graphcut"]), crop(out["seams"], cv2.INTER_NEAREST)],
-        ["Graph-cut seams + multi-band (default)", "Where the graph cut put the seam"],
+        [err_crop(k) for k in keys],
+        [f"Error vs. nearest moment ({stats[k]['ghost_fraction']:.1%} ghosted)" for k in keys],
         gap=12,
         border=True,
-        size=26,
+        size=24,
     )
     fig = np.vstack([top, np.full((12, top.shape[1], 3), 255, np.uint8), bottom])
-    return fig, {"cloud_drift_deg": CLOUD_DRIFT_DEG, "crop_xywh": [int(x0), int(y0), cw, ch]}
+    info = {
+        "cloud_drift_deg": CLOUD_DRIFT_DEG,
+        "ghost_threshold_levels": GHOST_LEVELS,
+        "crop_xywh": [int(x0), int(y0), cw, ch],
+        **stats,
+    }
+    return fig, info
+
+
+def sky_view(equi: np.ndarray, size: int = 520) -> np.ndarray:
+    """Looking straight up: the zenith in the middle, the horizon near the rim."""
+    return little_planet(equi[::-1].copy(), size=size, fov_deg=200.0)
+
+
+def fill_figure(work: Path) -> np.ndarray:
+    """The zenith fill seen from below: the hole, the filled dome, and a set missing upper photos."""
+    from spherepano.pipeline import stitch
+
+    photos = scan([str(work / "photos")]).sets[0].photos
+    common = dict(width=2048, seam_width=2048, center="north", planet=False)
+    views = []
+    for name, ph, kw in (
+        ("hole", photos, {"fill_sky": False}),
+        ("filled", photos, {}),
+        ("partial", [p for p in photos if p.name not in {f"SYN_{i:04d}.JPG" for i in range(1, 6)}], {}),
+    ):
+        res = stitch(ph, str(work / "fill" / name), Options(name=name, **common, **kw), log=lambda _m: None)
+        views.append(sky_view(cv2.imread(res["outputs"]["panorama"])))
+    return label_panels(
+        views,
+        ["The hole the photos leave", "Filled from the sky prior", "5 upper photos removed, filled"],
+        gap=12,
+        border=True,
+        size=22,
+    )
 
 
 def stitch_and_score(photos_dir: Path, out: Path, drift_m: float, parallax: bool) -> dict[str, float]:
@@ -578,6 +653,8 @@ def main() -> None:
         }
         for r in sweep
     ]
+    print("\nZenith fill:")
+    save_jpg(DOCS / "fill.jpg", fill_figure(work), q=90)
     print("\nSeams and blending with moving clouds:")
     fig, info = blend_ablation(work)
     save_jpg(DOCS / "blend-ablation.jpg", fig, q=90)

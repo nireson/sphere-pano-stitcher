@@ -32,6 +32,7 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 VIEW_W, VIEW_H = 1280, 720
 OUT_W = 800  # width of the animation in the README
 FPS = 10
+STILL = "{yaw: 40, pitch: -55, fov: 150, k: 0.5}"  # the viewer still's camera
 
 
 def ease(x: float) -> float:
@@ -74,14 +75,16 @@ def main() -> None:
             browser = pw.chromium.launch(
                 args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], **kw
             )
-            page = browser.new_page(viewport={"width": VIEW_W, "height": VIEW_H}, device_scale_factor=1.25)
+            # recorded at 960 x 540 CSS px and 2x, so the UI text stays legible at README width
+            page = browser.new_page(viewport={"width": 960, "height": 540}, device_scale_factor=2)
 
             # 1. a still of the normal UI (help pill, controls), as a visitor first sees it
             page.goto(base)
             page.wait_for_selector("body[data-ready='1']", timeout=30000)
             if page.is_visible("#empty"):
                 raise SystemExit("viewer bug: the empty-state overlay is still visible after loading")
-            page.evaluate("panoView.set({yaw: 20, pitch: -14, fov: 95, k: 0})")
+            # halfway into the little-planet projection: something the hero animation passes quickly
+            page.evaluate(f"panoView.set({STILL})")
             page.screenshot(path=str(tmp / "viewer.png"))
 
             # 2. the scripted camera path, one screenshot per frame
@@ -95,7 +98,8 @@ def main() -> None:
             browser.close()
 
         DOCS.mkdir(exist_ok=True)
-        still = ["-i", str(tmp / "viewer.png"), "-q:v", "3", str(DOCS / "viewer.jpg")]
+        still = ["-i", str(tmp / "viewer.png"), "-vf", "scale=1600:900:flags=lanczos", "-q:v", "3"]
+        still.append(str(DOCS / "viewer.jpg"))
         subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *still], check=True)
         from PIL import Image
 

@@ -178,13 +178,19 @@ class Scene:
         return (ground * (1 - s) + sky * s).astype(np.float32)
 
     def equirect(
-        self, W: int, center_lon: float = 0.0, supersample: int = 2, frame: FloatArray | None = None
+        self,
+        W: int,
+        center_lon: float = 0.0,
+        supersample: int = 2,
+        frame: FloatArray | None = None,
+        cloud_shift: float = 0.0,
     ) -> np.ndarray:
         """Ground-truth equirect (linear BGR) seen from the panorama centre, box-filtered over
         ``supersample**2`` samples per pixel. Rendered in strips to bound memory.
 
         ``frame`` (3x3) is the rotation from scene to output coordinates, e.g. the global offset
-        of a solved alignment, so the truth lines up pixel for pixel with a stitched result."""
+        of a solved alignment, so the truth lines up pixel for pixel with a stitched result.
+        ``cloud_shift`` renders the sky as it was at one moment of a moving-cloud shoot."""
         H, s = W // 2, supersample
         lon = (np.arange(W * s) + 0.5) / (W * s) * 2 * math.pi - math.pi + center_lon
         out = np.empty((H, W, 3), np.float32)
@@ -194,7 +200,7 @@ class Scene:
             lat = math.pi / 2 - (np.arange(y0 * s, y1 * s) + 0.5) / (H * s) * math.pi
             LON, LAT = np.meshgrid(lon, lat)
             d = lonlat_to_dir(LON, LAT)
-            img = self.radiance(d if frame is None else d @ np.asarray(frame, np.float64))
+            img = self.radiance(d if frame is None else d @ np.asarray(frame, np.float64), cloud_shift=cloud_shift)
             out[y0:y1] = img.reshape(y1 - y0, s, W, s, 3).mean(axis=(1, 3))
         return out
 

@@ -95,11 +95,24 @@
  ],
  "blend_ablation": {
   "cloud_drift_deg": 8.0,
+  "ghost_threshold_levels": 8.0,
   "crop_xywh": [
-   1870,
+   1855,
    350,
    150,
    90
-  ]
+  ],
+  "feather": {
+   "moment_error_mean_levels": 4.95,
+   "ghost_fraction": 0.0289
+  },
+  "nearest": {
+   "moment_error_mean_levels": 5.01,
+   "ghost_fraction": 0.0367
+  },
+  "graphcut": {
+   "moment_error_mean_levels": 4.9,
+   "ghost_fraction": 0.0242
+  }
  }
 }

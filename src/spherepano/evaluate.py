@@ -31,9 +31,11 @@ class Score:
     prior_median_deg: float
 
 
-def truth_u8(scene: synthetic.Scene, width: int, frame: np.ndarray, opt: Options) -> np.ndarray:
+def truth_u8(
+    scene: synthetic.Scene, width: int, frame: np.ndarray, opt: Options, cloud_shift: float = 0.0
+) -> np.ndarray:
     """The scene rendered directly as an equirect in the solution's frame, tone-mapped like the output."""
-    lin = scene.equirect(width, frame=frame)
+    lin = scene.equirect(width, frame=frame, cloud_shift=cloud_shift)
     return tone_to_u8(lin, np.ones(lin.shape[:2], np.float32), opt)
 
 
@@ -116,3 +118,21 @@ def opencv_baseline(paths: list[str], out_path: str) -> dict[str, object]:
         "empty_fraction": empty,
         "path": out_path,
     }
+
+
+def moment_error(stitched: np.ndarray, moments: list[np.ndarray], rows: np.ndarray, window: int = 17) -> np.ndarray:
+    """Distance to the nearest moment of a moving-cloud shoot, per pixel (mean absolute 8-bit levels).
+
+    ``moments`` are the truth rendered at the time of each photo. Each ``window`` x ``window``
+    neighbourhood is compared with every moment as a whole and keeps the best match. A patch
+    taken from one photo matches that photo's moment; a ghost (two cloud positions averaged, or a
+    seam through a moving cloud) matches none of them. Judging whole patches rather than single
+    pixels stops a doubled edge from matching one moment in one pixel and another next door."""
+    a = stitched[rows].astype(np.float32)
+    best = np.full(a.shape[:2], np.inf, np.float32)
+    for m in moments:
+        e = np.abs(a - m[rows].astype(np.float32)).mean(-1)
+        if window > 1:
+            e = cv2.blur(e, (window, window), borderType=cv2.BORDER_REFLECT)
+        best = np.minimum(best, e)
+    return best
