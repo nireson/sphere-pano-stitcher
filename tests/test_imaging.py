@@ -121,3 +121,27 @@ def test_thin_gaps_are_filled_and_a_missing_sector_stays_black() -> None:
     assert (out[105:155, 65:115] == 0).all()  # sector left black
     assert info["gaps_filled"] >= 1
     assert 0.02 < info["left_black_fraction"] < 0.04
+
+
+def test_missing_upper_photos_fade_without_a_hard_edge() -> None:
+    """Upper-row photos missing in some directions: the fill reaches down to the row below and
+    fades into it, instead of cutting its clouds along the rim of the working cap."""
+    H, W = 256, 512
+    lat = 90 - (np.arange(H) + 0.5) / H * 180
+    blue = np.array([0.6, 0.35, 0.15], np.float32)
+    pano = np.broadcast_to(blue, (H, W, 3)).copy()
+    cov = (lat < 45)[:, None].repeat(W, 1).astype(np.float32)
+    cov[(lat >= 9) & (lat < 45), :260] = 0  # half the upper row missing: the hole reaches 9 deg
+    for x0 in range(0, W, 40):  # clouds all along the row below, up to its top edge
+        pano[(lat > 2) & (lat < 9), x0 : x0 + 20] = 0.95
+    pano[cov < 0.5] = 0
+    out, info = fill_holes(pano, cov, log=lambda _m: None)
+    assert info["ragged_edge"]["azimuth_fraction"] > 0.4
+    assert info["ragged_edge"]["lowest_deg"] < 12
+    assert info["zenith_hole_deg"] > 78
+    lum = out.mean(-1)
+    # no hole is left in the sky and nothing is left black above the horizon
+    assert lum[lat > 1].min() > 0.2
+    # no hard horizontal edge anywhere in the missing sector: row-to-row steps stay small
+    sector = lum[(lat > 3) & (lat < 60), 10:250]  # the clouds themselves end at 2 deg
+    assert np.abs(np.diff(sector, axis=0)).max() < 0.25  # the cap rim used to cut the clouds: 0.43

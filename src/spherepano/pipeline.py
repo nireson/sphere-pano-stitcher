@@ -92,7 +92,8 @@ def output_size(native: float, requested: int | None, log: Log) -> tuple[int, in
         ram_gb = os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**30
     except (ValueError, OSError, AttributeError):
         ram_gb = 64.0
-    cap = 8192 if ram_gb < 12 else 12288 if ram_gb < 24 else 16384 if ram_gb < 40 else None
+    # (about 160 bytes per output pixel at the peak: 5.2 GB at 8192 px)
+    cap = 8192 if ram_gb < 12 else 12288 if ram_gb < 24 else 16384 if ram_gb < 40 else 24576 if ram_gb < 96 else 32768
     if cap and target > cap:
         log(f"limiting output to {cap} px wide for {ram_gb:.0f} GB of memory")
         target = cap
@@ -222,6 +223,12 @@ def stitch(
         warnings.append(
             f"{fill_info['left_black_fraction']:.0%} of the panorama has no photo near the horizon and was left black "
             "(missing frames?)."
+        )
+    rag = fill_info.get("ragged_edge")
+    if rag:
+        warnings.append(
+            f"Upper row incomplete: {rag['azimuth_fraction']:.0%} of directions have no photo above "
+            f"{rag['lowest_deg']:.0f} deg, so the sky there is filled, not photographed (skipped or rejected shots?)."
         )
     result: dict[str, Any] = {
         "outputs": paths,

@@ -143,7 +143,8 @@ def _fill_cap(
 ) -> tuple[int, int]:
     """Fill the hole around one pole in place; returns the equirect rows that were rewritten."""
     H, W = coverage.shape
-    cap = min(80.0, far_deg + 12.0)  # angular radius of the working cap, degrees from the pole
+    # angular radius of the working cap, degrees from the pole: the hole plus the feather and margin
+    cap = min(max(80.0, far_deg + feather_deg + 2.0), 100.0) if far_deg > 68.0 else min(80.0, far_deg + 12.0)
     P = int(min(2048, max(256, round(W * cap / 360.0) * 2)))
     ax = (np.arange(P) + 0.5) / P * 2 - 1
     X, Y = np.meshgrid(ax, ax)
@@ -224,6 +225,18 @@ def _fill_cap(
     return r0, r1
 
 
+ZENITH_REACH_LIMIT = 87.0  # a hole running further than this from the pole is a missing sector
+
+
+def _pole_reach(hole: np.ndarray, lat_rows: np.ndarray, pole: int) -> np.ndarray:
+    """Per column, how far (degrees from the pole) the hole runs unbroken from that pole."""
+    h = hole if pole > 0 else hole[::-1]
+    lats = lat_rows if pole > 0 else -lat_rows[::-1]
+    # index of the first covered row from the pole; a column with no cover runs all the way
+    first = np.where(h.all(axis=0), len(lats), np.argmin(h, axis=0))
+    return np.where(first > 0, 90.0 - lats[np.maximum(first - 1, 0)], 0.0)
+
+
 MAX_GAP_DEG = 5.0  # interior gaps thinner than this are filled (one missing frame leaves ~40 deg)
 
 
@@ -247,6 +260,25 @@ def fill_holes(
             continue
         hole_lats = lat_rows[sel]
         far = 90 - (hole_lats.min() if pole > 0 else -hole_lats.max())
+        # A ragged edge: where some photos of the upper row are missing, the hole reaches much
+        # further down in those directions than the row rule above sees. The working cap has to
+        # take in the whole hole plus the feather, or its rim cuts the clouds of the row below
+        # along a straight line. Columns whose hole runs on below the horizon are a missing
+        # sector, not a missing upper photo, and stay out of it (they are left black below).
+        reach = _pole_reach(hole, lat_rows, pole)
+        ragged = reach[reach < ZENITH_REACH_LIMIT]
+        far_cols = float(ragged.max()) if len(ragged) else 0.0
+        if far_cols > far + 10.0:
+            short = float((reach > far + 10.0).mean())
+            info["ragged_edge"] = {
+                "azimuth_fraction": round(short, 3),
+                "lowest_deg": round(90 - far_cols, 1),
+            }
+            log(
+                f"fill: {'upper' if pole > 0 else 'lower'} row incomplete: {short:.0%} of directions have no "
+                f"photo beyond {90 - far_cols:.0f} deg {'elevation' if pole > 0 else 'below the horizon'}"
+            )
+            far = far_cols
         r0, r1 = _fill_cap(out, pano, coverage, pole, far, feather_deg)
         hole[r0:r1] = False
         info["zenith_hole_deg" if pole > 0 else "nadir_hole_deg"] = round(float(far), 2)
