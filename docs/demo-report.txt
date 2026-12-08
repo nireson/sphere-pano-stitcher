@@ -1,5 +1,5 @@
 Results (full pipeline)
   reprojection error      median 0.58 px, rms 0.92 px over 3480 matches
-  orientation error       median 0.027 deg, max 0.061 deg (gimbal angles: 2.12 deg, 77x better)
-  drift model             chosen; positions of the 15 ground-facing photos within 5 cm rms (true drift 31 cm rms)
+  orientation error       median 0.027 deg, max 0.061 deg (gimbal: 2.12 deg, 77x better)
+  drift model             chosen; 15 ground-facing photos placed within 5 cm rms (true drift 31 cm)
   PSNR vs. ground truth   33.7 dB photographed area, 34.0 dB ground

@@ -12,5 +12,7 @@ uv run python scripts/make_figures.py --work "$work"
 # the viewer recording uses a sharper 4096 px stitch of the same synthetic photos, with the
 # normal sky/ground tone balance a real stitch would get
 uv run sphere-pano stitch "$work/photos" -o "$work/big" --width 4096 --north --no-planet > /dev/null
-uv run --with playwright python scripts/make_demo.py "$(ls "$work"/big/*_360_4096x2048.jpg)"
+# named so the viewer's title chip says it is synthetic
+cp "$(ls "$work"/big/*_360_4096x2048.jpg)" "$work/synthetic_360_4096x2048.jpg"
+uv run --with playwright python scripts/make_demo.py "$work/synthetic_360_4096x2048.jpg"
 ls -lh docs/

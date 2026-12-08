@@ -24,6 +24,22 @@
    "psnr_ground_db": 20.3,
    "reprojection_median_px": null,
    "parallax_model": false
+  },
+  "nearest_seams": {
+   "orientation_median_deg": 0.027,
+   "orientation_max_deg": 0.061,
+   "psnr_photographed_db": 33.7,
+   "psnr_ground_db": 34.0,
+   "reprojection_median_px": 0.58,
+   "parallax_model": true
+  },
+  "feather_blend": {
+   "orientation_median_deg": 0.027,
+   "orientation_max_deg": 0.061,
+   "psnr_photographed_db": 33.9,
+   "psnr_ground_db": 34.1,
+   "reprojection_median_px": 0.58,
+   "parallax_model": true
   }
  },
  "opencv_stitcher": {
@@ -76,5 +92,14 @@
     "psnr_ground_db": 34.2
    }
   }
- ]
+ ],
+ "blend_ablation": {
+  "cloud_drift_deg": 8.0,
+  "crop_xywh": [
+   1870,
+   350,
+   150,
+   90
+  ]
+ }
 }

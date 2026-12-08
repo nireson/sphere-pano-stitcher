@@ -27,11 +27,19 @@ flowchart LR
     G --> P --> C2
 ```
 
-**1. Metadata and grouping.** Every frame's gimbal yaw/pitch/roll gives a starting orientation
+## Pipeline stages
+
+### 1. Metadata and grouping
+
+Every frame's gimbal yaw/pitch/roll gives a starting orientation
 good to a few degrees. Mixed folders are split into panorama sets by capture time, GPS distance,
 altitude and repeated directions. Duplicate frames (the same set copied twice) are dropped.
 
-**2. Features and matching** ([`features.py`](../src/spherepano/features.py)). SIFT on a
+### 2. Features and matching
+
+*Code: [`features.py`](../src/spherepano/features.py).*
+
+SIFT on a
 contrast-equalised image, converted to RootSIFT. Only pairs whose prior orientations overlap are
 matched, with exact brute-force nearest neighbours. At these descriptor counts that is as fast as
 FLANN, and unlike FLANN's randomised trees it gives the same matches on every run, so the demo
@@ -40,7 +48,10 @@ predicts, and agree on a homography under MAGSAC++ (seeded, for the same reason)
 
 ![Inlier matches between two neighbouring frames](matches.jpg)
 
-**3. Bundle adjustment** ([`bundle.py`](../src/spherepano/bundle.py), [`align.py`](../src/spherepano/align.py)).
+### 3. Bundle adjustment
+
+*Code: [`bundle.py`](../src/spherepano/bundle.py), [`align.py`](../src/spherepano/align.py).*
+
 A Levenberg-Marquardt solver written from scratch on NumPy, with analytic Jacobians (checked
 against finite differences in the tests). The unknowns are a rotation per photo, parameterised on
 SO(3) as $R_k = \exp([\omega_k]_\times)\,R_k^{0}$ around the gimbal reading, a shared focal length,
@@ -66,12 +77,20 @@ more than a few seconds apart are dropped first, because clouds move.
 
 ![Orientation error per photo: gimbal angles around 0.5-5 degrees, solved orientations around 0.01-0.06 degrees](orientation-error.svg)
 
-**4. Photometric model** ([`photometric.py`](../src/spherepano/photometric.py)). Drones auto-expose
+### 4. Photometric model
+
+*Code: [`photometric.py`](../src/spherepano/photometric.py).*
+
+Drones auto-expose
 every frame, sometimes stops apart. A robust linear least-squares fit over the overlaps solves
 per-photo exposure, per-channel white balance and a shared radial vignetting curve in linear light,
 with the EXIF exposure as a prior.
 
-**5. Seams** ([`seams.py`](../src/spherepano/seams.py)). Alpha-expansion graph cuts (PyMaxflow) on a
+### 5. Seams
+
+*Code: [`seams.py`](../src/spherepano/seams.py).*
+
+Alpha-expansion graph cuts (PyMaxflow) on a
 periodic equirect grid. The data term prefers photo centres and avoids blown highlights and crushed
 shadows. The smoothness term is the colour disagreement across the cut, weighted by the true edge
 length on the sphere. The seams end up where the photos agree. `--debug` writes this overlay, one
@@ -79,11 +98,48 @@ tint per source photo:
 
 ![Graph-cut seams: each photo's region tinted a different colour, seams in white](seams.jpg)
 
-**6. Blending** ([`blend.py`](../src/spherepano/blend.py)). Laplacian-pyramid blending in log
+The untinted sky at the top is the zenith fill, not a photo. The wide band along the bottom is the
+single straight-down photo.
+
+### 6. Blending
+
+*Code: [`blend.py`](../src/spherepano/blend.py).*
+
+Laplacian-pyramid blending in log
 radiance on a canvas that wraps at ±180°, so there is no line where the image's left and right
 edges meet.
 
-**7. Hole fill** ([`fill.py`](../src/spherepano/fill.py)). The sky above the top row is reprojected
+### What seams and blending buy
+
+On the standard demo shoot the alignment is good to a few hundredths of a degree and the scene
+holds still, so the compositing barely matters. `demo --compare` stitches the same alignment three
+ways and the ground PSNR is within half a decibel for all of them (see the table in the README).
+The feather blend even scores slightly higher, because averaging several photos cancels some of
+their noise.
+
+Seams earn their keep when the photos disagree, which in a real shoot means things that move. A
+drone takes 1-2 minutes for a sphere set, and clouds a couple of kilometres away cross several
+degrees of sky in that time. `make_figures.py` renders the same shoot with the clouds drifting
+8° from the first frame to the last and composites one alignment three ways:
+
+![Moving clouds composited three ways: a feather blend shows doubled, ghosted cloud edges; multi-band along nearest-centre seams cuts a cloud in two with a visible step; graph-cut seams plus multi-band give one clean cloud, with the seam routed around it](blend-ablation.jpg)
+
+* **Feather blend** (every photo averaged in, weighted by distance from its edge): two copies of
+  each cloud edge, offset by however far the cloud moved between the two frames.
+* **Multi-band along nearest-centre seams**: the seam runs straight through moving clouds, and
+  the blend's low-frequency bands mix the two cloud positions along it, leaving faint doubled
+  outlines.
+* **Graph-cut seams + multi-band** (the default): the cut follows open sky between clouds, so each
+  cloud comes from one photo, and the multi-band blend hides the exposure step along the seam.
+
+The comparison modes are available on any set: `stitch --blend feather` and
+`stitch --seams nearest`.
+
+### 7. Hole fill
+
+*Code: [`fill.py`](../src/spherepano/fill.py).*
+
+The sky above the top row is reprojected
 into a pole-centred (azimuthal equidistant) image. Filling there instead of in equirect space
 avoids the radial streaks every equirect method draws towards the pole. The fill does not continue
 the raw boundary. An earlier version did, and every cloud touching the coverage edge was pulled up
@@ -118,7 +174,10 @@ A sector missing from a partial set (an interrupted shoot or dropped frames) is 
 hole that covers less than half of its rows doesn't count as part of the polar cap. If it is larger
 than 3 % of the image it is left black, and `stitch` says so in the terminal and in the report.
 
-**8. Output** ([`output.py`](../src/spherepano/output.py), [`pipeline.py`](../src/spherepano/pipeline.py)).
+### 8. Output
+
+*Code: [`output.py`](../src/spherepano/output.py), [`pipeline.py`](../src/spherepano/pipeline.py).*
+
 Edge-aware sky/ground tone balance (a self-guided filter on log luminance, so the sky can be
 pulled down against the ground without halos), auto exposure to a mid-grey key, a soft highlight
 shoulder and dithered 8-bit quantisation. A mid-grey key on its own made a bright clear-sky
@@ -129,7 +188,11 @@ photos' own exposure. GPano XMP and EXIF are then written straight
 into the JPEG segments. (The demo turns the tone balance and auto exposure off, so its output can
 be compared with the truth pixel for pixel.)
 
-**The viewer** ([`viewer/index.html`](../src/spherepano/viewer/index.html)) is one static HTML file
+### The viewer
+
+*Code: [`viewer/index.html`](../src/spherepano/viewer/index.html).*
+
+The viewer is one static HTML file
 using plain WebGL 2. A single fragment shader casts a ray per pixel. Its projection blends
 continuously from rectilinear to stereographic, as a general perspective projection with the eye
 sliding back from the sphere's centre to its surface, so the little-planet swoop is one animated

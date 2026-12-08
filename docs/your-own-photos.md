@@ -37,6 +37,7 @@ Useful options:
 | `--no-fill` | Leave the uncovered sky above the drone black instead of filling it. |
 | `--no-parallax` | Use the pure-rotation model (skip drift correction). |
 | `--debug` | Also write an overlay showing which photo each part of the panorama came from and where the seams run. |
+| `--seams nearest`, `--blend feather` | Simpler seam and blend methods, for comparing against the defaults on your own set. |
 | `--keep-gps` | Copy the first photo's GPS position into the output EXIF (off by default). |
 
 Then look at it:
@@ -45,8 +46,8 @@ Then look at it:
 uv run sphere-pano view output/pano_..._360_8192x4096.jpg
 ```
 
-The `*_360_*.jpg` file is tagged with GPano XMP, so Facebook, Google Photos, Kuula and other 360
-viewers display it as a sphere when you upload it.
+The `*_360_*.jpg` file is tagged with the GPano XMP that Facebook, Google Photos, Kuula and other
+360 viewers look for to display an upload as a sphere.
 
 ## Privacy
 
@@ -69,4 +70,12 @@ Drone photos record where they were taken to within a few metres, which is often
   Use `--keep-exposure` to keep the photos' own brightness, or `--ev 0.3` to nudge it.
 * **Doubled objects close to the drone**: parallax from wind drift is modelled for the ground,
   but not for tall things near the camera (masts, tree tops just below the drone).
+* **"ignored: truncated JPEG"** in the scan: the file stops before the end of its image data,
+  usually because a copy from the card was interrupted. Most decoders would still open it and fill
+  the missing rows with grey, which would end up as a grey block in the panorama, so it is left
+  out. Copy that frame from the card again.
+* **A black wedge near the horizon**: frames are missing from that direction (dropped frames, an
+  interrupted shoot). Gaps narrower than about 5° are filled from their surroundings; larger
+  ones are left black on purpose and reported as a warning, because inventing a strip of landscape
+  would be worse than showing the gap.
 * Run with `--debug` and look at `*_seams.jpg` to see which photo supplied which region.

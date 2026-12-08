@@ -10,6 +10,7 @@ Runs ``sphere-pano demo --compare`` (synthetic data only, nothing personal), the
   docs/seams.jpg                   graph-cut seams: each photo's region tinted, seams in white
   docs/matches.jpg                 RootSIFT + MAGSAC++ inliers between two neighbouring frames
   docs/drift-crop.jpg              ground detail at 1.5 m drift: truth | rotation-only | drift model
+  docs/blend-ablation.jpg          moving clouds: feather vs. nearest-centre seams vs. graph cut
   docs/drift-sweep.svg             ground PSNR and orientation error vs. drift, both models
   docs/opencv-baseline.jpg         OpenCV's stock cv2.Stitcher on the same photos vs. this pipeline
   docs/orientation-error.svg       per-photo orientation error, gimbal angles vs. solved
@@ -41,7 +42,7 @@ DOCS = Path(__file__).resolve().parent.parent / "docs"
 DRIFT_M = 0.4
 SWEEP_M = (0.0, 0.4, 0.8, 1.5)  # drift amplitudes for the sweep figure
 TIMES = "\u00d7"  # multiplication sign
-INK, MUTED, BLUE, ORANGE = "#191919", "#666666", "#257de0", "#f47230"
+INK, MUTED, BLUE, ORANGE = "#191919", "#57606a", "#257de0", "#f47230"
 
 
 def font(size: int) -> ImageFont.ImageFont:
@@ -65,7 +66,7 @@ def label_panels(
 ) -> np.ndarray:
     """Panels side by side on white, each with a caption above (optionally a 1 px grey frame)."""
     h = max(p.shape[0] for p in panels)
-    cap = round(size * 1.6)
+    cap = round(size * 1.6) + 8  # caption strip, with a little air above the image
     W = sum(p.shape[1] for p in panels) + gap * (len(panels) - 1)
     canvas = Image.new("RGB", (W, h + cap), "white")
     draw = ImageDraw.Draw(canvas)
@@ -75,7 +76,7 @@ def label_panels(
         canvas.paste(Image.fromarray(cv2.cvtColor(p, cv2.COLOR_BGR2RGB)), (x, cap))
         if border:
             draw.rectangle((x, cap, x + p.shape[1] - 1, cap + p.shape[0] - 1), outline="#9a9a9a")
-        draw.text((x + 2, round(size * 0.25)), t, fill=INK, font=f)
+        draw.text((x + 12, round(size * 0.3)), t, fill=INK, font=f)
         x += p.shape[1] + gap
     return cv2.cvtColor(np.asarray(canvas), cv2.COLOR_RGB2BGR)
 
@@ -121,7 +122,7 @@ def error_svg(prior: np.ndarray, solved: np.ndarray, rows: list[tuple[float, int
     for v in (0.01, 0.1, 1.0, 10.0):
         yy = y(v)
         out.append(f'<line x1="{L}" x2="{W - R}" y1="{yy:.1f}" y2="{yy:.1f}" stroke="#e6e6e6" stroke-width="1"/>')
-        out.append(f'<text x="{L - 8}" y="{yy + 4:.1f}" font-size="11" text-anchor="end" fill="{MUTED}">{v:g}°</text>')
+        out.append(f'<text x="{L - 8}" y="{yy + 4:.1f}" font-size="12" text-anchor="end" fill="{MUTED}">{v:g}°</text>')
     # pitch-row groups along the bottom
     k = 0
     for pitch, count in rows:
@@ -129,12 +130,12 @@ def error_svg(prior: np.ndarray, solved: np.ndarray, rows: list[tuple[float, int
         out.append(f'<line x1="{x0:.1f}" x2="{x1:.1f}" y1="{T + ph + 10}" y2="{T + ph + 10}" stroke="#bdbdbd"/>')
         label = "nadir" if pitch <= -89 else f"{pitch:+.0f}° row"
         out.append(
-            f'<text x="{(x0 + x1) / 2:.1f}" y="{T + ph + 26}" font-size="11" text-anchor="middle" '
+            f'<text x="{(x0 + x1) / 2:.1f}" y="{T + ph + 26}" font-size="12" text-anchor="middle" '
             f'fill="{MUTED}">{label}</text>'
         )
         k += count
     out.append(
-        f'<text x="{L + pw / 2:.1f}" y="{H - 8}" font-size="11" text-anchor="middle" fill="{MUTED}">'
+        f'<text x="{L + pw / 2:.1f}" y="{H - 8}" font-size="12" text-anchor="middle" fill="{MUTED}">'
         "photo, by gimbal pitch row</text>"
     )
     for k in range(n):
@@ -175,18 +176,40 @@ def matches_figure(photos_dir: Path, a: int, b: int) -> np.ndarray:
     gap = 16
     canvas = np.full((h, 2 * w + gap, 3), 255, np.uint8)
     canvas[:, :w], canvas[:, w + gap :] = ia, ib
+    # colour each match by how well one homography (a pure rotation between the two views)
+    # explains it: green under 1 px, amber 1-2 px, red beyond
+    Hm, _ = cv2.findHomography(pa.astype(np.float32), pb.astype(np.float32), 0)
+    proj = cv2.perspectiveTransform(pa.reshape(-1, 1, 2).astype(np.float64), Hm).reshape(-1, 2)
+    resid = np.linalg.norm(proj - pb, axis=1)
+    colours = {"under 1 px": (90, 200, 40), "1-2 px": (30, 170, 250), "over 2 px": (60, 60, 230)}
     rng = np.random.default_rng(0)
     sel = rng.choice(len(pa), min(90, len(pa)), replace=False)
+    bins = np.digitize(resid, [1.0, 2.0])  # 0, 1, 2 = the three colours in order
     over = canvas.copy()
     for k in sel:
+        c = list(colours.values())[bins[k]]
         p = (round(pa[k, 0]), round(pa[k, 1]))
         q = (round(pb[k, 0] + w + gap), round(pb[k, 1]))
-        cv2.line(over, p, q, (60, 220, 255), 1, cv2.LINE_AA)
-        cv2.circle(over, p, 3, (60, 220, 255), -1, cv2.LINE_AA)
-        cv2.circle(over, q, 3, (60, 220, 255), -1, cv2.LINE_AA)
-    canvas = cv2.addWeighted(over, 0.85, canvas, 0.15, 0)
-    title = f"{len(pa)} inlier matches between photos {a + 1} and {b + 1} (90 drawn)"
-    return label_panels([canvas], [title], size=26)
+        cv2.line(over, p, q, c, 2, cv2.LINE_AA)
+        cv2.circle(over, p, 3, c, -1, cv2.LINE_AA)
+        cv2.circle(over, q, 3, c, -1, cv2.LINE_AA)
+    canvas = cv2.addWeighted(over, 0.9, canvas, 0.1, 0)
+    # legend strip under the photos
+    leg = Image.new("RGB", (canvas.shape[1], 44), "white")
+    dr = ImageDraw.Draw(leg)
+    f = font(22)
+    x = 12
+    dr.text((x, 10), "residual to one homography:", fill=MUTED, font=f)
+    x += round(dr.textlength("residual to one homography:", font=f)) + 18
+    for name, (bb, gg, rr) in colours.items():
+        n_sel = int((bins[sel] == list(colours).index(name)).sum())
+        dr.line((x, 23, x + 28, 23), fill=(rr, gg, bb), width=4)
+        label = f"{name} ({n_sel})"
+        dr.text((x + 36, 10), label, fill=INK, font=f)
+        x += 36 + round(dr.textlength(label, font=f)) + 26
+    canvas = np.vstack([canvas, cv2.cvtColor(np.asarray(leg), cv2.COLOR_RGB2BGR)])
+    title = f"{len(pa)} inlier matches between neighbouring photos {a + 1} and {b + 1} in the -20° row (90 drawn)"
+    return label_panels([canvas], [title], size=24)
 
 
 def drift_crop(
@@ -220,13 +243,13 @@ def drift_crop(
     e_full = float(np.abs(crop(full).astype(np.float32) - crop(truth)).mean())
     top = label_panels(
         [crop(truth), crop(rot), crop(full)],
-        [f"ground truth ({zoom}{TIMES} zoom)", "rotation-only model", "drift model (this pipeline)"],
+        [f"Ground truth ({zoom}{TIMES} zoom)", "Rotation-only model", "Drift model (this pipeline)"],
         border=True,
         size=26,
     )
     bottom = label_panels(
         [colour_key(ch * zoom, cw * zoom), err_map(rot, truth_rot), err_map(full, truth)],
-        ["error scale", f"error: mean {e_rot:.1f} levels", f"error: mean {e_full:.1f} levels"],
+        ["Error scale", f"Error: mean {e_rot:.1f} levels", f"Error: mean {e_full:.1f} levels"],
         border=True,
         size=26,
     )
@@ -264,11 +287,71 @@ def baseline_figure(opencv: np.ndarray, ours: np.ndarray, width: int = 880) -> n
     b = cv2.copyMakeBorder(b, 0, h - b.shape[0], 0, 0, cv2.BORDER_CONSTANT, value=(255, 255, 255))
     return label_panels(
         [a, b],
-        ["OpenCV's stock stitcher (cv2.Stitcher)", "this pipeline: full 360° equirect"],
+        ["OpenCV's stock stitcher (cv2.Stitcher)", "This pipeline: full 360° equirect"],
         gap=16,
         border=True,
         size=36,
     )
+
+
+CLOUD_DRIFT_DEG = 8.0  # how far the clouds move during the moving-cloud shoot
+
+
+def blend_ablation(work: Path) -> tuple[np.ndarray, dict]:
+    """Seams and blending on a shoot where the clouds move between frames.
+
+    The same photos and the same alignment, composited three ways: a feather blend (every photo
+    averaged in, no seams), multi-band blending along naive nearest-centre seams, and the full
+    graph-cut seams + multi-band. Moving clouds can't be aligned, so this is where seams matter."""
+    from spherepano.pipeline import stitch
+
+    base = work / "clouds"
+    synthetic.write_shoot(str(base / "photos"), width=640, height=480, drift_m=DRIFT_M, cloud_drift_deg=CLOUD_DRIFT_DEG)
+    photos = scan([str(base / "photos")]).sets[0].photos
+    common = dict(width=2048, seam_width=2048, center="north", tone_balance=0.0, auto_exposure=False, planet=False)
+    out = {}
+    for mode, kw in (
+        ("feather", {"blend_mode": "feather"}),
+        ("nearest", {"seam_mode": "nearest"}),
+        ("graphcut", {"debug": True}),
+    ):
+        res = stitch(photos, str(base / mode), Options(name=mode, **common, **kw), log=lambda _m: None)
+        out[mode] = cv2.imread(res["outputs"]["panorama"])
+        if mode == "graphcut":
+            out["seams"] = cv2.imread(res["outputs"]["seams"])
+    fe, nn, gc = (out[k].astype(np.float32) for k in ("feather", "nearest", "graphcut"))
+    H, W = gc.shape[:2]
+    # the sky window (above the horizon, inside the photographed band) where the naive seams
+    # differ most from the graph cut
+    cw, ch, zoom = 150, 90, 4
+    band = np.zeros((H, W), np.float32)
+    lo, hi = int(H * 0.2), int(H * 0.5)
+    band[lo:hi] = (np.abs(nn - gc).mean(2) + np.abs(fe - gc).mean(2))[lo:hi]
+    sc = cv2.boxFilter(band, -1, (cw, ch))
+    sc[: lo + ch // 2], sc[hi - ch // 2 :] = 0, 0
+    sc[:, : cw // 2], sc[:, W - cw // 2 :] = 0, 0
+    cy, cx = np.unravel_index(np.argmax(sc), sc.shape)
+    y0, x0 = cy - ch // 2, cx - cw // 2
+
+    def crop(im: np.ndarray, interp: int = cv2.INTER_CUBIC) -> np.ndarray:
+        return cv2.resize(im[y0 : y0 + ch, x0 : x0 + cw], (cw * zoom, ch * zoom), interpolation=interp)
+
+    top = label_panels(
+        [crop(out["feather"]), crop(out["nearest"])],
+        ["Feather blend, no seams", "Multi-band, nearest-centre seams"],
+        gap=12,
+        border=True,
+        size=26,
+    )
+    bottom = label_panels(
+        [crop(out["graphcut"]), crop(out["seams"], cv2.INTER_NEAREST)],
+        ["Graph-cut seams + multi-band (default)", "Where the graph cut put the seam"],
+        gap=12,
+        border=True,
+        size=26,
+    )
+    fig = np.vstack([top, np.full((12, top.shape[1], 3), 255, np.uint8), bottom])
+    return fig, {"cloud_drift_deg": CLOUD_DRIFT_DEG, "crop_xywh": [int(x0), int(y0), cw, ch]}
 
 
 def stitch_and_score(photos_dir: Path, out: Path, drift_m: float, parallax: bool) -> dict[str, float]:
@@ -366,15 +449,15 @@ def sweep_svg(rows: list[dict]) -> str:
             out.append(f'<line x1="{x0}" x2="{x0 + PW}" y1="{yy:.1f}" y2="{yy:.1f}" stroke="#e6e6e6"/>')
             lab = f"{v:g}°" if log else f"{v:g}"
             out.append(
-                f'<text x="{x0 - 8}" y="{yy + 4:.1f}" font-size="11" text-anchor="end" fill="{MUTED}">{lab}</text>'
+                f'<text x="{x0 - 8}" y="{yy + 4:.1f}" font-size="12" text-anchor="end" fill="{MUTED}">{lab}</text>'
             )
         for x in xs:
             out.append(
-                f'<text x="{px(x0, x):.1f}" y="{T + ph + 18}" font-size="11" text-anchor="middle" fill="{MUTED}">'
+                f'<text x="{px(x0, x):.1f}" y="{T + ph + 18}" font-size="12" text-anchor="middle" fill="{MUTED}">'
                 f"{x:g} m</text>"
             )
         out.append(
-            f'<text x="{x0 + PW / 2:.1f}" y="{T + ph + 38}" font-size="11" text-anchor="middle" fill="{MUTED}">'
+            f'<text x="{x0 + PW / 2:.1f}" y="{T + ph + 38}" font-size="12" text-anchor="middle" fill="{MUTED}">'
             "largest drift from the mean position</text>"
         )
         for c, series in ((ORANGE, "rotation_only"), (BLUE, "full")):
@@ -392,7 +475,7 @@ def sweep_svg(rows: list[dict]) -> str:
             a, b = pts[-1]
             out.append(
                 f'<text x="{a - 8:.1f}" y="{b + (16 if (series == "rotation_only") != log else -10):.1f}" '
-                f'font-size="11" text-anchor="end" fill="{INK}">{fmt.format(rows[-1][series][key])}</text>'
+                f'font-size="12" text-anchor="end" fill="{INK}">{fmt.format(rows[-1][series][key])}</text>'
             )
     out.append("</svg>")
     return "\n".join(out) + "\n"
@@ -441,6 +524,8 @@ def main() -> None:
         ("full", st / "synthetic_report.json"),
         ("rotation_only", work / "compare" / "rotation" / "rotation_report.json"),
         ("gimbal_only", work / "compare" / "prior" / "prior_report.json"),
+        ("nearest_seams", work / "compare" / "nearest" / "nearest_report.json"),
+        ("feather_blend", work / "compare" / "feather" / "feather_report.json"),
     ):
         rep = json.loads(path.read_text())
         rots = [np.array(R) for R in rep["alignment"]["rotations"]]
@@ -493,6 +578,10 @@ def main() -> None:
         }
         for r in sweep
     ]
+    print("\nSeams and blending with moving clouds:")
+    fig, info = blend_ablation(work)
+    save_jpg(DOCS / "blend-ablation.jpg", fig, q=90)
+    results["blend_ablation"] = info
     (DOCS / "results.json").write_text(json.dumps(results, indent=1) + "\n")
     print("  docs/results.json")
     # the README's sample report: the "Results" block of this very run
