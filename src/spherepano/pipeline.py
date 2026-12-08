@@ -47,6 +47,8 @@ class Options:
     parallax: bool | str = "auto"
     exposure_ev: float = 0.0  # brighten (+) or darken (-) the result, in stops
     tone_balance: float = 0.45  # 0 = one global exposure, 1 = flatten sky vs. ground
+    auto_exposure: bool = True  # scale to a standard mid-grey; False keeps the photos' own exposure
+    bundle_adjust: bool = True  # False: place photos by their gimbal angles only (for comparisons)
     highlight_knee: float = 0.72
     log_blend: bool = True
     include_gps: bool = False  # copy the first photo's GPS position into the output EXIF
@@ -122,7 +124,7 @@ def stitch(
     full_w = main[0]
 
     # ---- alignment and exposure
-    al, cache = align(photos, use_parallax=opt.parallax, progress=prog, log=log)
+    al, cache = align(photos, use_parallax=opt.parallax, progress=prog, log=log, solve=opt.bundle_adjust)
     prog("Balancing exposure", 0.0)
     ph: Photometric = photometric.estimate(photos, al, cache["thumbs"], log=log)
 
@@ -183,12 +185,8 @@ def stitch(
     paths["preview"] = os.path.join(out_dir, f"{base}_preview.jpg")
     cv2.imwrite(paths["preview"], output.preview(img), [cv2.IMWRITE_JPEG_QUALITY, 88])
     if opt.debug:
-        edges = (labels != np.roll(labels, 1, axis=1)) | (labels != np.roll(labels, 1, axis=0))
-        e = cv2.resize(edges.astype(np.uint8), (W, H), interpolation=cv2.INTER_NEAREST) > 0
-        overlay = img.copy()
-        overlay[e] = (0, 0, 255)
         paths["seams"] = os.path.join(out_dir, f"{base}_seams.jpg")
-        cv2.imwrite(paths["seams"], overlay, [cv2.IMWRITE_JPEG_QUALITY, 90])
+        cv2.imwrite(paths["seams"], seam_overlay(img, labels), [cv2.IMWRITE_JPEG_QUALITY, 90])
     if opt.planet and hole_frac < 0.4:
         paths["planet"] = os.path.join(out_dir, f"{base}_planet.jpg")
         planet = output.little_planet(img, size=min(opt.planet_size, H * 2))
@@ -210,9 +208,28 @@ def stitch(
     }
     report_path = os.path.join(out_dir, f"{base}_report.json")
     with open(report_path, "w") as fh:
-        json.dump({"result": result, "alignment": al.to_json(), "photometric": ph.to_json()}, fh, indent=1)
+        # file names only: the report may be shared, and absolute paths say more than they should
+        saved = {**result, "outputs": {k: os.path.basename(v) for k, v in paths.items()}}
+        json.dump({"result": saved, "alignment": al.to_json(), "photometric": ph.to_json()}, fh, indent=1)
     log(f"done in {result['seconds']}s -> {paths['panorama']}")
     return {**result, "model": al}
+
+
+def seam_overlay(img: np.ndarray, labels: np.ndarray) -> np.ndarray:
+    """The panorama with each photo's region tinted its own colour and the seams drawn on top."""
+    H, W = img.shape[:2]
+    lab = cv2.resize(labels.astype(np.int32), (W, H), interpolation=cv2.INTER_NEAREST)
+    hues = (np.arange(int(lab.max()) + 2) * 0.618034 % 1.0 * 180).astype(np.uint8)  # golden-ratio hue steps
+    hsv = np.stack([hues, np.full_like(hues, 200), np.full_like(hues, 255)], axis=1)[None]
+    palette = cv2.cvtColor(hsv, cv2.COLOR_HSV2BGR)[0].astype(np.float32)
+    tint = palette[np.maximum(lab, 0)]
+    out = img.astype(np.float32) * 0.62 + tint * 0.38
+    out[lab < 0] = img[lab < 0]
+    edges = (lab != np.roll(lab, 1, axis=1)) | (lab != np.roll(lab, 1, axis=0))
+    t = max(1, W // 1024)
+    edges = cv2.dilate(edges.astype(np.uint8), np.ones((t + 1, t + 1), np.uint8)) > 0
+    out[edges] = (255, 255, 255)
+    return np.clip(out, 0, 255).astype(np.uint8)
 
 
 def default_name(photos: list[Photo]) -> str:
@@ -225,7 +242,7 @@ def default_name(photos: list[Photo]) -> str:
 def tone_to_u8(pano: np.ndarray, cov: np.ndarray, opt: Options) -> np.ndarray:
     """Local tone balance + soft highlight shoulder + dithered 8-bit, processed in strips."""
     H, W = pano.shape[:2]
-    field = photometric.balance_field(pano, strength=float(opt.tone_balance))
+    field = photometric.balance_field(pano, strength=float(opt.tone_balance), key=0.18 if opt.auto_exposure else None)
     if opt.exposure_ev:
         field += float(opt.exposure_ev) * math.log(2)
     img = np.empty(pano.shape, np.uint8)

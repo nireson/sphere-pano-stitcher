@@ -151,9 +151,13 @@ def read_photo(path: str) -> Photo | Rejected:
     if os.path.splitext(name)[1].lower() not in JPEG_EXT:
         return Rejected(path, name, "not a JPEG")
     try:
+        with open(path, "rb") as fh:
+            magic = fh.read(3)
         xmp = read_xmp(path)
     except OSError as e:
         return Rejected(path, name, f"unreadable ({e})")
+    if magic != b"\xff\xd8\xff":
+        return Rejected(path, name, "not a readable JPEG")
     if re.search(r"GPano:ProjectionType\s*=\s*\"equirectangular\"|<GPano:ProjectionType>equirectangular", xmp):
         return Rejected(path, name, "already a stitched panorama")
     yaw = _num(_xmp_value(xmp, "GimbalYawDegree"))
@@ -345,10 +349,17 @@ def scan(paths: Iterable[str], progress: Callable[[int, int], None] | None = Non
     files = find_images(paths)
     photos: list[Photo] = []
     rejected: list[Rejected] = []
+    seen: dict[tuple[object, ...], str] = {}
     for k, f in enumerate(files):
         r = read_photo(f)
         if isinstance(r, Photo):
-            photos.append(r)
+            # the same frame copied into two folders would match itself perfectly and skew the solve
+            key = (r.time_str, r.yaw, r.pitch, r.roll, r.width, r.height, os.path.getsize(f))
+            if r.time_str and key in seen:
+                rejected.append(Rejected(f, r.name, "duplicate of another photo"))
+            else:
+                seen[key] = f
+                photos.append(r)
         else:
             rejected.append(r)
         if progress:

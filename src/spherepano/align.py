@@ -189,6 +189,7 @@ def align(
     use_parallax: bool | str = "auto",
     progress: Progress | None = None,
     log: Log = print,
+    solve: bool = True,
 ) -> tuple[Alignment, dict[str, Any]]:
     """Solve the orientation (and optionally drift) of every photo.
 
@@ -197,6 +198,8 @@ def align(
       2. rotation-only vs. rotation + drift + ground plane; keep the drift model if it reduces
          the median error by at least 15 % (``use_parallax="auto"``);
       3. prune at 3.5x the median error and polish with a tight robust scale.
+
+    ``solve=False`` skips the bundle adjustment and keeps the raw gimbal angles (for comparisons).
 
     Returns the alignment and a dict with thumbnails (for exposure estimation) and inlier matches.
     """
@@ -208,14 +211,19 @@ def align(
     R0 = [p.rotation() for p in photos]
 
     feats, thumbs = _detect_all(photos, prog)
-    log(f"features: {[len(fe.xy) for fe in feats]} ({time.time() - t0:.1f}s)")
+    counts = np.array([len(fe.xy) for fe in feats])
+    log(
+        f"features: {n} photos, {counts.min()}-{counts.max()} per photo (median {np.median(counts):.0f}) "
+        f"({time.time() - t0:.1f}s)"
+    )
     matches, n_pairs, n_matched = _match_all(photos, feats, R0, f0, prog)
     log(f"pairs: {n_pairs} candidates, {n_matched} matched, {matches.count} matches ({time.time() - t0:.1f}s)")
 
     warnings: list[str] = []
     plane_dist_m = max(5.0, photos[0].rel_alt or 50.0)
-    if matches.count < 30:
-        warnings.append("Very few matching features were found; the gimbal angles are used as they are.")
+    if matches.count < 30 or not solve:
+        if solve:
+            warnings.append("Very few matching features were found; the gimbal angles are used as they are.")
         al = Alignment(
             R0,
             np.zeros((n, 3)),

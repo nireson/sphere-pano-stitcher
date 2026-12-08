@@ -7,6 +7,9 @@ import os
 import sys
 import time
 from collections.abc import Sequence
+from dataclasses import replace
+
+import cv2
 
 from . import __version__
 from .metadata import ScanResult, scan
@@ -34,32 +37,87 @@ def _print_scan(r: ScanResult) -> None:
         print("  ignored: " + ", ".join(f"{v} {k}" for k, v in reasons.items()))
 
 
-def _progress_printer():
-    last = [-1.0]
+class _Progress:
+    """One redrawn progress line on a terminal; one line per stage when output is piped."""
 
-    def prog(stage: str, frac: float) -> None:
-        if frac - last[0] >= 0.05 or frac >= 1.0:
-            last[0] = frac
-            print(f"  {frac * 100:5.1f}%  {stage}", flush=True)
+    def __init__(self) -> None:
+        self.tty = sys.stdout.isatty()
+        self.stage = ""
+        self.last = -1.0
+        self.open = False
 
-    return prog
+    def __call__(self, stage: str, frac: float) -> None:
+        if self.tty:
+            if frac - self.last >= 0.005 or frac >= 1.0 or stage != self.stage:
+                bar = "#" * round(frac * 24)
+                done = frac >= 1.0
+                print(f"\r  [{bar:<24}] {frac * 100:3.0f}%  {stage:<20}", end="\n" if done else "", flush=True)
+                self.open = not done
+        elif stage != self.stage:
+            print(f"  {frac * 100:3.0f}%  {stage}", flush=True)
+        self.stage, self.last = stage, frac
+
+    def log(self, msg: str) -> None:
+        if self.open:  # finish the progress line so the message doesn't overwrite it
+            print(flush=True)
+            self.open = False
+        print("    " + msg, flush=True)
 
 
-def _log(msg: str) -> None:
-    print("    " + msg, flush=True)
+def _int_in(lo: int, hi: int | None = None):
+    def conv(text: str) -> int:
+        try:
+            v = int(text)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"not a whole number: {text!r}") from None
+        if v < lo or (hi is not None and v > hi):
+            raise argparse.ArgumentTypeError(
+                f"must be at least {lo} (got {v})" if hi is None else f"must be between {lo} and {hi} (got {v})"
+            )
+        return v
+
+    return conv
+
+
+def _float_in(lo: float, hi: float):
+    def conv(text: str) -> float:
+        try:
+            v = float(text)
+        except ValueError:
+            raise argparse.ArgumentTypeError(f"not a number: {text!r}") from None
+        if not lo <= v <= hi:
+            raise argparse.ArgumentTypeError(f"must be between {lo:g} and {hi:g} (got {v:g})")
+        return v
+
+    return conv
+
+
+def _check_paths(paths: list[str]) -> bool:
+    missing = [p for p in paths if not os.path.exists(p)]
+    for p in missing:
+        print(f"No such file or folder: {p}", file=sys.stderr)
+    return not missing
 
 
 def cmd_scan(args: argparse.Namespace) -> int:
+    if not _check_paths(args.paths):
+        return 2
     _print_scan(scan(args.paths))
     return 0
 
 
 def cmd_stitch(args: argparse.Namespace) -> int:
+    if not _check_paths(args.paths):
+        return 2
     r = scan(args.paths)
     _print_scan(r)
     sets = r.sets
     if args.set:
-        sets = [sets[i - 1] for i in args.set if 0 < i <= len(sets)]
+        bad = [i for i in args.set if not 0 < i <= len(sets)]
+        if bad:
+            print(f"No set {', '.join(map(str, bad))}: found {len(sets)} panorama set(s).", file=sys.stderr)
+            return 2
+        sets = [sets[i - 1] for i in args.set]
     if not sets:
         print("Nothing to stitch.")
         return 1
@@ -80,7 +138,8 @@ def cmd_stitch(args: argparse.Namespace) -> int:
         out = args.out or os.path.join(os.path.dirname(s.photos[0].path), "stitched")
         print(f"\n=== set {i + 1}/{len(sets)}: {s.label} -> {out}")
         t0 = time.time()
-        res = stitch(s.photos, out, opt, progress=_progress_printer(), log=_log)
+        pr = _Progress()
+        res = stitch(s.photos, out, opt, progress=pr, log=pr.log)
         print(f"  -> {res['outputs']['panorama']}  ({time.time() - t0:.0f}s)")
         for w in res["warnings"]:
             print("  !", w)
@@ -88,43 +147,97 @@ def cmd_stitch(args: argparse.Namespace) -> int:
 
 
 def cmd_demo(args: argparse.Namespace) -> int:
-    from . import synthetic
+    from . import evaluate, synthetic
 
     photos_dir = os.path.join(args.out, "photos")
-    print(f"Rendering a synthetic {sum(c for _, c in synthetic.DEFAULT_ROWS)}-photo sphere shoot -> {photos_dir}")
-    scene, shots, _ = synthetic.write_shoot(photos_dir, width=args.photo_width, height=args.photo_width * 3 // 4)
+    n = sum(c for _, c in synthetic.DEFAULT_ROWS)
+    drift = f", drone drifting up to {args.drift:g} m between shots" if args.drift > 0 else ""
+    print(f"Rendering a synthetic {n}-photo sphere shoot{drift} -> {photos_dir}")
+    scene, shots, _ = synthetic.write_shoot(
+        photos_dir, width=args.photo_width, height=args.photo_width * 3 // 4, drift_m=args.drift
+    )
     r = scan([photos_dir])
     if len(r.sets) != 1:
         print("Expected exactly one panorama set in the synthetic shoot.")
         return 1
+    photos = r.sets[0].photos
     stitched_dir = os.path.join(args.out, "stitched")
-    opt = Options(width=args.width, seam_width=min(2048, args.width), center="north", name="synthetic")
-    res = stitch(r.sets[0].photos, stitched_dir, opt, progress=_progress_printer(), log=_log)
-    truth = os.path.join(stitched_dir, "synthetic_ground_truth.jpg")
-    synthetic.save_linear(truth, scene.equirect(res["width"]))
+    # no sky/ground tone balance and no auto exposure, so the output is directly comparable with
+    # the scene rendered through the same tone curve
+    base = Options(
+        width=args.width,
+        seam_width=min(2048, args.width),
+        center="north",
+        tone_balance=0.0,
+        auto_exposure=False,
+        debug=True,
+    )
+    variants: list[tuple[str, str, Options]] = [("full", "full pipeline", replace(base, name="synthetic"))]
+    if args.compare:
+        variants += [
+            ("prior", "gimbal angles only", replace(base, name="prior", bundle_adjust=False, debug=False)),
+        ]
+        if args.drift > 0:
+            variants += [
+                ("rotation", "rotation-only bundle adj.", replace(base, name="rotation", parallax=False, debug=False))
+            ]
 
-    acc = synthetic.rotation_accuracy(res["model"].rotations, res["model"].level, shots)
+    rows = []
+    full = None
+    truth_path = os.path.join(stitched_dir, "synthetic_ground_truth.jpg")
+    for key, label, opt in variants:
+        out = stitched_dir if key == "full" else os.path.join(args.out, "compare", key)
+        print(f"\n--- {label}")
+        pr = _Progress()
+        res = stitch(photos, out, opt, progress=pr, log=pr.log)
+        acc = synthetic.rotation_accuracy(res["model"].rotations, res["model"].level, shots)
+        truth = evaluate.truth_u8(scene, min(res["width"], 4096), acc.frame, opt)
+        pano = cv2.imread(res["outputs"]["panorama"])
+        sc = evaluate.score(pano, truth, acc)
+        rows.append((label, res, acc, sc))
+        if key == "full":
+            full = res, acc, sc
+            cv2.imwrite(truth_path, truth, [cv2.IMWRITE_JPEG_QUALITY, 95])
+
+    assert full is not None
+    res, acc, sc = full
     st = res["alignment"]
-    print("\nResults")
+    print("\nResults (full pipeline)")
     print(
         f"  reprojection error      median {st['median_px']:.2f} px, rms {st['rms_px']:.2f} px "
         f"over {st['matches']} matches"
     )
+    gain = acc.prior_median_deg / max(acc.median_deg, 1e-9)
     print(
         f"  orientation error       median {acc.median_deg:.3f} deg, max {acc.max_deg:.3f} deg "
-        f"(gimbal prior: median {acc.prior_median_deg:.2f} deg)"
+        f"(gimbal angles: {acc.prior_median_deg:.2f} deg, {gain:.0f}x better)"
     )
-    print(f"  global offset (gauge)   {acc.global_offset_deg:.3f} deg")
+    if args.drift > 0:
+        err, true_rms, n_ground = evaluate.drift_error(res["model"], shots, synthetic.ALTITUDE_M, acc.frame)
+        state = "chosen" if res["parallax_model"] else "not chosen"
+        print(
+            f"  drift model             {state}; positions of the {n_ground} ground-facing photos within "
+            f"{err * 100:.0f} cm rms (true drift {true_rms * 100:.0f} cm rms)"
+        )
+    print(f"  PSNR vs. ground truth   {sc.psnr_photographed:.1f} dB photographed area, {sc.psnr_ground:.1f} dB ground")
+    if len(rows) > 1:
+        print(f"\n  {'variant':<28}{'orientation err':>17}{'ground PSNR':>13}{'photographed':>14}")
+        for label, _, a, s in rows:
+            print(f"  {label:<28}{a.median_deg:>13.3f} deg{s.psnr_ground:>10.1f} dB{s.psnr_photographed:>11.1f} dB")
+    print()
     for k, v in res["outputs"].items():
         print(f"  {k:<10} {v}")
-    print(f"  {'truth':<10} {truth}")
-    print(f"\nOpen it in the 360 viewer:  sphere-pano view {res['outputs']['panorama']}")
+    print(f"  {'truth':<10} {truth_path}")
+    print(f"\nOpen it in the 360 viewer:  uv run sphere-pano view {res['outputs']['panorama']}")
     return 0
 
 
 def cmd_view(args: argparse.Namespace) -> int:
     from .viewer import serve
 
+    if not os.path.isfile(args.path):
+        print(f"No such file: {args.path}", file=sys.stderr)
+        return 2
     serve(args.path, port=args.port, open_browser=not args.no_browser)
     return 0
 
@@ -142,14 +255,14 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("paths", nargs="+", help="folders and/or JPEGs (an SD card's DCIM folder works as is)")
     b.add_argument("-o", "--out", help="output folder (default: a 'stitched' folder next to the photos)")
     b.add_argument("--set", type=int, action="append", help="only stitch set N (from `scan`); repeatable")
-    b.add_argument("--width", type=int, default=None, help="output width in px (default: native resolution)")
+    b.add_argument("--width", type=_int_in(256), default=None, help="output width in px (default: native resolution)")
     b.add_argument("--no-planet", action="store_true", help="skip the little-planet image")
     b.add_argument("--no-fill", action="store_true", help="leave the uncovered sky black")
-    b.add_argument("--balance", type=float, default=0.45, help="sky/ground tone balance 0..1 (default 0.45)")
-    b.add_argument("--ev", type=float, default=0.0, help="brightness adjustment in stops")
+    b.add_argument("--balance", type=_float_in(0, 1), default=0.45, help="sky/ground tone balance 0..1 (default 0.45)")
+    b.add_argument("--ev", type=_float_in(-5, 5), default=0.0, help="brightness adjustment in stops (-5..5)")
     b.add_argument("--north", action="store_true", help="centre the image on north, not the first photo")
-    b.add_argument("--quality", type=int, default=95, help="JPEG quality (default 95)")
-    b.add_argument("--seam-width", type=int, default=3072, help="resolution of the seam search (default 3072)")
+    b.add_argument("--quality", type=_int_in(1, 100), default=95, help="JPEG quality 1..100 (default 95)")
+    b.add_argument("--seam-width", type=_int_in(256), default=3072, help="resolution of the seam search (default 3072)")
     b.add_argument("--no-parallax", action="store_true", help="pure-rotation model (no drift correction)")
     b.add_argument("--keep-gps", action="store_true", help="copy the GPS position into the output EXIF")
     b.add_argument("--debug", action="store_true", help="also write a seam-map overlay")
@@ -157,13 +270,29 @@ def build_parser() -> argparse.ArgumentParser:
 
     d = sub.add_parser("demo", help="render a synthetic shoot with known ground truth and stitch it")
     d.add_argument("-o", "--out", default="demo-output", help="output folder (default: demo-output)")
-    d.add_argument("--width", type=int, default=2048, help="panorama width (default 2048)")
-    d.add_argument("--photo-width", type=int, default=640, help="synthetic photo width (default 640)")
+    d.add_argument(
+        "--width",
+        type=_int_in(256),
+        default=2048,
+        help="panorama width (default 2048; about 5 GB of RAM at 2048-6144, more above)",
+    )
+    d.add_argument("--photo-width", type=_int_in(160), default=640, help="synthetic photo width (default 640)")
+    d.add_argument(
+        "--drift",
+        type=_float_in(0, 3),
+        default=0.4,
+        help="how far the simulated drone drifts between shots, in metres (default 0.4; 0 = perfect hover)",
+    )
+    d.add_argument(
+        "--compare",
+        action="store_true",
+        help="also stitch with the gimbal angles only and with a rotation-only model, and print a comparison",
+    )
     d.set_defaults(func=cmd_demo)
 
     v = sub.add_parser("view", help="open a 360 JPEG in the local WebGL viewer")
     v.add_argument("path", help="an equirectangular JPEG")
-    v.add_argument("--port", type=int, default=8723)
+    v.add_argument("--port", type=_int_in(0, 65535), default=8723, help="0 picks any free port")
     v.add_argument("--no-browser", action="store_true")
     v.set_defaults(func=cmd_view)
     return ap

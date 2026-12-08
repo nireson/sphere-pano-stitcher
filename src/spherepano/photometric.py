@@ -210,7 +210,8 @@ def estimate(photos: list[Photo], al: Alignment, thumbs: list[np.ndarray], log: 
     ref = float(np.median(G))
     log(
         f"photometric: {m} samples, residual MAD {np.median(np.abs(res)):.3f}, "
-        f"gains (stops) {np.round((G - ref) / math.log(2), 2).tolist()}, vignetting a1={a1:.3f} a2={a2:.3f}"
+        f"gains {float((G - ref).min() / math.log(2)):+.2f}..{float((G - ref).max() / math.log(2)):+.2f} stops, "
+        f"vignetting a1={a1:.3f} a2={a2:.3f}"
     )
     return Photometric(G[:, None] + gm, (a1, a2), ref, half_diag, al.cx, al.cy)
 
@@ -249,10 +250,12 @@ def _guided_self(p: np.ndarray, r: int, eps: float) -> np.ndarray:
     return _box(a, r) * p + _box(b, r)
 
 
-def balance_field(pano_lin: np.ndarray, strength: float = 0.45, key: float = 0.18, work_w: int = 1024) -> np.ndarray:
+def balance_field(
+    pano_lin: np.ndarray, strength: float = 0.45, key: float | None = 0.18, work_w: int = 1024
+) -> np.ndarray:
     """Low-resolution log-gain field that compresses large-scale brightness differences (bright sky
     vs. dark ground) by ``strength`` (0 = none, 1 = flatten) and sets the area-weighted log-average
-    luminance to ``key``. An edge-aware "dodge and burn"."""
+    luminance to ``key`` (None keeps the photos' own exposure). An edge-aware "dodge and burn"."""
     ww, wh = work_w, work_w // 2
     small = cv2.resize(pano_lin, (ww, wh), interpolation=cv2.INTER_AREA)
     Y = 0.0722 * small[..., 0] + 0.7152 * small[..., 1] + 0.2126 * small[..., 2]
@@ -266,6 +269,7 @@ def balance_field(pano_lin: np.ndarray, strength: float = 0.45, key: float = 0.1
     wts = np.repeat(np.cos(lat)[:, None], ww, 1)
     m = float((base * wts).sum() / wts.sum())
     out_log = -strength * (base - m)
-    la = float(((logY + out_log) * wts).sum() / wts.sum())
-    out_log += math.log(key) - la
+    if key is not None:
+        la = float(((logY + out_log) * wts).sum() / wts.sum())
+        out_log += math.log(key) - la
     return out_log.astype(np.float32)
