@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Outputs of the demo and of your own stitches
+demo-output/
+output/
+stitched/
+
+# Never commit real photos: drone JPEGs carry GPS coordinates in EXIF/XMP.
+# (Only the small synthetic sample images in docs/ are tracked.)
+*.jpg
+*.jpeg
+*.JPG
+*.JPEG
+*.dng
+*.DNG
+*.png
+!docs/*.jpg
+!docs/*.gif
+!docs/*.png
+
+.DS_Store
+.env

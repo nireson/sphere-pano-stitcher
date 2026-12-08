@@ -1,0 +1,50 @@
+[project]
+name = "sphere-pano-stitcher"
+version = "0.1.0"
+description = "Stitch a drone sphere-panorama photo set into a 360-degree equirectangular image and a little-planet render."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Nelson Ireson" }]
+requires-python = ">=3.11"
+dependencies = [
+    "numpy>=1.26,<3",
+    "opencv-python-headless>=4.9,<5",
+    "PyMaxflow>=1.3,<2",
+    "Pillow>=10,<13",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Topic :: Multimedia :: Graphics",
+    "Topic :: Scientific/Engineering :: Image Processing",
+]
+
+[project.scripts]
+sphere-pano = "spherepano.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/spherepano"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "N", "SIM", "RUF"]
+ignore = [
+    "N803", "N806",   # math-style names (R, H, W, J) are clearer here than snake_case
+    "E741",           # single-letter l/I in numeric loops
+    "RUF002", "RUF003",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
