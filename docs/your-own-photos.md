@@ -28,7 +28,7 @@ Useful options:
 
 | Option | Effect |
 |---|---|
-| `--width 8192` | Output width. The default is the native resolution (about 17,000 px for a 12 MP drone), which needs a lot of memory and a few minutes. 8192 is much faster; see the README's performance table for measured times and memory. |
+| `--width 8192` | Output width. The default is the native resolution (about 17,000 px for a 12 MP drone), which needs a lot of memory and a few minutes. 8192 is much faster; see [engineering.md](engineering.md#performance) for measured times and memory. |
 | `--set N` | Only stitch set N from `scan`. Repeatable. |
 | `--balance 0..1` | How much to even out bright sky against dark ground (default 0.45). |
 | `--ev 0.3` | Brighten (or darken, negative) the result, in stops. |
@@ -55,8 +55,8 @@ Drone photos record where they were taken to within a few metres, which is often
 
 * The stitched outputs do **not** include GPS unless you pass `--keep-gps`. The `*_report.json`
   next to them contains only alignment numbers and output file names (no folder paths).
-* The `.gitignore` in this repo ignores all JPEG/PNG/DNG files outside `docs/`, plus `output/`,
-  `stitched/` and `demo-output/`, so photo sets are hard to commit by accident. Keep your photos
+* The `.gitignore` in this repo ignores all JPEG/PNG/DNG files outside `docs/` and `tests/data/`,
+  plus `output/`, `stitched/`, `demo-output/`, `real-output/` and `materials/`, so photo sets are hard to commit by accident. Keep your photos
   outside the repo anyway.
 
 ## When it goes wrong

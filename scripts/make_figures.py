@@ -1,4 +1,4 @@
-"""Regenerate the README figures in docs/ from a fresh synthetic demo run.
+"""Regenerate the synthetic figures in docs/ from a fresh synthetic demo run.
 
     uv run python scripts/make_figures.py [--work /tmp/spherepano-figures]
 
@@ -14,7 +14,7 @@ Runs ``sphere-pano demo --compare`` (synthetic data only, nothing personal), the
   docs/drift-sweep.svg             ground PSNR and orientation error vs. drift, both models
   docs/opencv-baseline.jpg         OpenCV's stock cv2.Stitcher on the same photos vs. this pipeline
   docs/orientation-error.svg       per-photo orientation error, gimbal angles vs. solved
-  docs/results.json                the numbers quoted in the README
+  docs/results.json                the numbers quoted in docs/synthetic-results.md
 """
 
 from __future__ import annotations
@@ -593,7 +593,7 @@ def main() -> None:
     svg.write_text(error_svg(prior, solved, list(synthetic.DEFAULT_ROWS)))
     print(f"  {svg.relative_to(DOCS.parent)}")
 
-    # the numbers quoted in the README, recomputed from the saved outputs
+    # the numbers quoted in docs/synthetic-results.md, recomputed from the saved outputs
     results = {"drift_m": DRIFT_M, "variants": {}}
     for key, path in (
         ("full", st / "synthetic_report.json"),
@@ -661,7 +661,7 @@ def main() -> None:
     results["blend_ablation"] = info
     (DOCS / "results.json").write_text(json.dumps(results, indent=1) + "\n")
     print("  docs/results.json")
-    # the README's sample report: the "Results" block of this very run
+    # the sample report (docs/demo-report.txt): the "Results" block of this very run
     block = log[log.index("Results (full pipeline)") :].split("\n\n")[0]
     (DOCS / "demo-report.txt").write_text(block.rstrip() + "\n")
     print("  docs/demo-report.txt")

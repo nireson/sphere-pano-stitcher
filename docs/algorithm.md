@@ -1,7 +1,9 @@
 # How sphere-pano-stitcher works
 
-The full write-up of the pipeline. The [README](../README.md) has the results and the short
-version. Every figure here comes from the synthetic demo shoot (`scripts/make_demo.sh`).
+The full write-up of the pipeline. The [README](../README.md) has the real-photo results and the
+short version; [synthetic-results.md](synthetic-results.md) has the ground-truth ablations. Every
+figure on this page comes from the synthetic demo shoot (`scripts/make_demo.sh`); the
+real-material figures are listed in [derived-sets.md](derived-sets.md).
 
 ```mermaid
 flowchart LR
@@ -117,7 +119,7 @@ edges meet.
 
 On the standard demo shoot the alignment is good to a few hundredths of a degree and the scene
 holds still, so the compositing barely matters. `demo --compare` stitches the same alignment three
-ways and the ground PSNR is within half a decibel for all of them (see the table in the README).
+ways and the ground PSNR is within half a decibel for all of them (see the table in [synthetic-results.md](synthetic-results.md)).
 The feather blend even scores slightly higher, because averaging several photos cancels some of
 their noise.
 

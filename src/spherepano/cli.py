@@ -506,7 +506,7 @@ def build_parser() -> argparse.ArgumentParser:
         "--photo-width",
         type=_int_in(160),
         default=640,
-        help="synthetic photo width (default 640; 4000 gives 12 MP photos, see the README for time and memory)",
+        help="synthetic photo width (default 640; 4000 gives 12 MP photos, time and memory: docs/engineering.md)",
     )
     d.add_argument(
         "--drift",

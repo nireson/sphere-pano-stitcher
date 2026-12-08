@@ -90,7 +90,7 @@ parallax. `--parallax-test` approximates it. The camera drifts up to 0.6 m betwe
 above the ground. Rays below the horizon are intersected with a flat plane 15 m down, and rays above
 it are left at infinity. Hills are treated as flat. The pipeline's drift model assumes the same
 flat ground, so this test flatters it. The quantitative evidence for the drift model stays on
-the synthetic scene, where the ground truth is exact (see the README).
+the synthetic scene, where the ground truth is exact (see [synthetic-results.md](synthetic-results.md)).
 
 ## A bug the real data found
 
