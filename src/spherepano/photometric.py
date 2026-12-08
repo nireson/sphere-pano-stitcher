@@ -209,7 +209,7 @@ def estimate(photos: list[Photo], al: Alignment, thumbs: list[np.ndarray], log: 
         a2 = -a1 / 2 * 0.9
     ref = float(np.median(G))
     log(
-        f"photometric: {m} samples, residual MAD {np.median(np.abs(res)):.3f}, "
+        f"photometric: {m:,} samples, residual MAD {np.median(np.abs(res)):.3f}, "
         f"gains {float((G - ref).min() / math.log(2)):+.2f}..{float((G - ref).max() / math.log(2)):+.2f} stops, "
         f"vignetting a1={a1:.3f} a2={a2:.3f}"
     )

@@ -138,7 +138,7 @@ def find_seams(
             if progress:
                 progress(moves / (cycles * n))
             changed_total += _expand(alpha, warps, data, cols, valids, lab, W, H, vert_len, color_of, pair_cost)
-        log(f"seams: cycle {cyc + 1}, {changed_total} pixels relabelled")
+        log(f"seams: cycle {cyc + 1}, {changed_total:,} pixels relabelled")
         if changed_total < 0.0005 * H * W:
             break
     return remove_islands(lab, warps, valids, W, H, log)

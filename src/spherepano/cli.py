@@ -18,7 +18,7 @@ from .pipeline import Options, stitch
 
 
 def _print_scan(r: ScanResult) -> None:
-    print(f"{len(r.files)} JPEGs, {len(r.photos)} with gimbal metadata")
+    print(f"{len(r.files)} JPEG{'' if len(r.files) == 1 else 's'}, {len(r.photos)} with gimbal metadata")
     for i, s in enumerate(r.sets):
         p0, p1 = s.photos[0], s.photos[-1]
         alt = f"  alt {p0.rel_alt:.0f} m" if p0.rel_alt is not None else ""
@@ -241,7 +241,7 @@ def cmd_demo(args: argparse.Namespace) -> int:
     print("\nResults (full pipeline)")
     print(
         f"  reprojection error      median {st['median_px']:.2f} px, rms {st['rms_px']:.2f} px "
-        f"over {st['matches']} matches"
+        f"over {st['matches']:,} matches"
     )
     gain = acc.prior_median_deg / max(acc.median_deg, 1e-9)
     print(
@@ -329,7 +329,9 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("paths", nargs="+", help="folders and/or JPEGs (an SD card's DCIM folder works as is)")
     b.add_argument("-o", "--out", help="output folder (default: a 'stitched' folder next to the photos)")
     b.add_argument("--set", type=int, action="append", help="only stitch set N (from `scan`); repeatable")
-    b.add_argument("--width", type=_int_in(256), default=None, help="output width in px (default: native resolution)")
+    b.add_argument(
+        "--width", type=_int_in(256, 32768), default=None, help="output width in px (default: native resolution)"
+    )
     b.add_argument("--no-planet", action="store_true", help="skip the little-planet image")
     b.add_argument("--no-fill", action="store_true", help="leave the uncovered sky black")
     b.add_argument("--balance", type=_float_in(0, 1), default=0.45, help="sky/ground tone balance 0..1 (default 0.45)")

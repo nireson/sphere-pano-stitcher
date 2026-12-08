@@ -87,3 +87,17 @@ def test_sphere_coverage_of_the_synthetic_pattern() -> None:
         p.focal35 = 26.0
     cov = metadata.sphere_coverage(photos)
     assert 0.65 < cov < 0.95  # everything except the sky above the top row
+
+
+def test_a_size_change_is_named_as_the_reason_for_a_split() -> None:
+    """Re-exported frames at another size can't join the set; scan says so rather than only
+    reporting a too-small group."""
+    from dataclasses import replace
+
+    photos = [_photo(f"P{i}", 2.0 * i, -180 + 30 * i, pitch=-20 if i % 2 else 20) for i in range(12)]
+    photos[:3] = [replace(p, width=200, height=150) for p in photos[:3]]
+    good, small = group_sets(photos)
+    assert [len(s.photos) for s in good] == [9] and len(small) == 1
+    msg = " ".join(small[0].warnings)
+    assert "200x150" in msg and "400x300" in msg and "resized or re-exported" in msg
+    assert any("200x150" in w for w in good[0].warnings)

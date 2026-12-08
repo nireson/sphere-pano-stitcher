@@ -13,7 +13,7 @@ import mmap
 import os
 import re
 from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 
 import numpy as np
@@ -354,16 +354,31 @@ def group_sets(
         return [], []
     ordered = sorted(photos, key=lambda p: (p.time if p.time is not None else 0.0, _natural_key(p.name)))
     groups: list[list[Photo]] = [[ordered[0]]]
+    resized: set[int] = set()  # groups that border another group only because the image size changed
     for prev, cur in itertools.pairwise(ordered):
         if _should_split(prev, cur, groups[-1], max_gap_s, max_move_m, max_alt_m):
+            if (prev.width, prev.height) != (cur.width, cur.height) and not _should_split(
+                prev, replace(cur, width=prev.width, height=prev.height), groups[-1], max_gap_s, max_move_m, max_alt_m
+            ):
+                resized |= {len(groups) - 1, len(groups)}
             groups.append([cur])
         else:
             groups[-1].append(cur)
 
     good, small = [], []
-    for g in groups:
+    for gi, g in enumerate(groups):
         s = PanoSet(photos=g, coverage=sphere_coverage(g))
         dirs = _distinct_directions(g)
+        if gi in resized:
+            for j in (gi - 1, gi + 1):
+                if j in resized and 0 <= j < len(groups) and groups[j][0].width != g[0].width:
+                    o = groups[j]
+                    s.warnings.append(
+                        f"{g[0].name}..{g[-1].name} are {g[0].width}x{g[0].height} but {o[0].name}..{o[-1].name} "
+                        f"are {o[0].width}x{o[0].height} (resized or re-exported?); different sizes are stitched "
+                        "as separate sets."
+                    )
+                    break
         if len(g) < min_photos or dirs < 4:
             s.complete = False
             if dirs < 4 and len(g) >= min_photos:

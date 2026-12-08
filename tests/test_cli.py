@@ -16,6 +16,7 @@ from spherepano.metadata import scan
     [
         ["--width", "-10"],
         ["--width", "100"],
+        ["--width", "100000"],  # a typo for 10000 would need hundreds of GB
         ["--balance", "5"],
         ["--quality", "500"],
         ["--ev", "abc"],

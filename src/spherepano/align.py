@@ -217,7 +217,7 @@ def align(
         f"({time.time() - t0:.1f}s)"
     )
     matches, n_pairs, n_matched = _match_all(photos, feats, R0, f0, prog)
-    log(f"pairs: {n_pairs} candidates, {n_matched} matched, {matches.count} matches ({time.time() - t0:.1f}s)")
+    log(f"pairs: {n_pairs} candidates, {n_matched} matched, {matches.count:,} matches ({time.time() - t0:.1f}s)")
 
     warnings: list[str] = []
     plane_dist_m = max(5.0, photos[0].rel_alt or 50.0)
