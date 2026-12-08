@@ -51,6 +51,7 @@
     #dims { display: none; } #title { max-width: calc(100vw - 28px); }
     #ctrls { display: grid; grid-template-columns: repeat(3, 1fr); width: calc(100vw - 24px); }
     #ctrls button, #ctrls label { text-align: center; padding: 9px 4px; }
+    #b-full { grid-column: span 2; } /* 5 controls on a 3-column grid: no empty cell */
   }
   @media (pointer: coarse) {
     #touch { display: block; position: fixed; left: 50%; transform: translateX(-50%); top: 64px; color: var(--muted);

@@ -30,9 +30,12 @@ def _print_scan(r: ScanResult) -> None:
     if r.small:
         n = sum(len(s.photos) for s in r.small)
         print(f"  skipped {n} photo(s) in {len(r.small)} group(s) that are not panorama sets")
+        seen: dict[str, list[str]] = {}  # identical warnings are printed once, with a count
         for s in r.small:
             for w in s.warnings:
-                print(f"      ! {s.photos[0].name}: {w}")
+                seen.setdefault(w, []).append(s.photos[0].name)
+        for w, names in seen.items():
+            print(f"      ! {names[0]}: {w}" if len(names) == 1 else f"      ! {len(names)} groups: {w}")
     if r.rejected:
         reasons: dict[str, int] = {}
         for x in r.rejected:
@@ -95,6 +98,27 @@ def _float_in(lo: float, hi: float):
     return conv
 
 
+def _show(path: str) -> str:
+    """A path relative to the current folder when it is inside it (shorter lines in a terminal)."""
+    rel = os.path.relpath(path)
+    return path if rel.startswith("..") else rel
+
+
+def _writable(folder: str) -> bool:
+    """Create ``folder`` if needed and check it can be written; print a plain message if not."""
+    try:
+        os.makedirs(folder, exist_ok=True)
+        probe = os.path.join(folder, ".sphere-pano-write-test")
+        with open(probe, "w"):
+            pass
+        os.remove(probe)
+        return True
+    except OSError as e:
+        reason = e.strerror.lower() if e.strerror else str(e)
+        print(f"Cannot write to {folder}: {reason}", file=sys.stderr)
+        return False
+
+
 def _check_paths(paths: list[str]) -> bool:
     missing = [p for p in paths if not os.path.exists(p)]
     for p in missing:
@@ -130,6 +154,7 @@ def cmd_stitch(args: argparse.Namespace) -> int:
         fill_sky=not args.no_fill,
         tone_balance=args.balance,
         exposure_ev=args.ev,
+        auto_exposure=not args.keep_exposure,
         center="north" if args.north else "first",
         jpeg_quality=args.quality,
         seam_width=args.seam_width,
@@ -139,11 +164,13 @@ def cmd_stitch(args: argparse.Namespace) -> int:
     )
     for i, s in enumerate(sets):
         out = args.out or os.path.join(os.path.dirname(s.photos[0].path), "stitched")
-        print(f"\n=== set {i + 1}/{len(sets)}: {s.label} -> {out}")
+        print(f"\n=== set {i + 1}/{len(sets)}: {s.label} -> {_show(out)}")
+        if not _writable(out):
+            return 2
         t0 = time.time()
         pr = _Progress()
         res = stitch(s.photos, out, opt, progress=pr, log=pr.log, set_warnings=s.warnings)
-        print(f"  -> {res['outputs']['panorama']}  ({time.time() - t0:.0f}s)")
+        print(f"  -> {_show(res['outputs']['panorama'])}  ({time.time() - t0:.0f}s)")
         for w in res["warnings"]:
             print("  !", w)
     return 0
@@ -153,9 +180,11 @@ def cmd_demo(args: argparse.Namespace) -> int:
     from . import evaluate, synthetic
 
     photos_dir = os.path.join(args.out, "photos")
+    if not _writable(args.out):
+        return 2
     n = sum(c for _, c in synthetic.DEFAULT_ROWS)
     drift = f", drone drifting up to {args.drift:g} m between shots" if args.drift > 0 else ""
-    print(f"Rendering a synthetic {n}-photo sphere shoot{drift} -> {photos_dir}")
+    print(f"Rendering a synthetic {n}-photo sphere shoot{drift} -> {_show(photos_dir)}")
     scene, shots, _ = synthetic.write_shoot(
         photos_dir, width=args.photo_width, height=args.photo_width * 3 // 4, drift_m=args.drift
     )
@@ -179,11 +208,8 @@ def cmd_demo(args: argparse.Namespace) -> int:
     if args.compare:
         variants += [
             ("prior", "gimbal angles only", replace(base, name="prior", bundle_adjust=False, debug=False)),
+            ("rotation", "rotation-only bundle adj.", replace(base, name="rotation", parallax=False, debug=False)),
         ]
-        if args.drift > 0:
-            variants += [
-                ("rotation", "rotation-only bundle adj.", replace(base, name="rotation", parallax=False, debug=False))
-            ]
 
     rows = []
     full = None
@@ -193,6 +219,8 @@ def cmd_demo(args: argparse.Namespace) -> int:
         print(f"\n--- {label}")
         pr = _Progress()
         res = stitch(photos, out, opt, progress=pr, log=pr.log)
+        for w in res["warnings"]:
+            print("  !", w)
         acc = synthetic.rotation_accuracy(res["model"].rotations, res["model"].level, shots)
         truth = evaluate.truth_u8(scene, min(res["width"], 4096), acc.frame, opt)
         pano = cv2.imread(res["outputs"]["panorama"])
@@ -242,9 +270,9 @@ def cmd_demo(args: argparse.Namespace) -> int:
             print(f"  failed (status {b['status']}) after {b['seconds']} s")
     print()
     for k, v in res["outputs"].items():
-        print(f"  {k:<10} {v}")
-    print(f"  {'truth':<10} {truth_path}")
-    print(f"\nOpen it in the 360 viewer:  uv run sphere-pano view {res['outputs']['panorama']}")
+        print(f"  {k:<10} {_show(v)}")
+    print(f"  {'truth':<10} {_show(truth_path)}")
+    print(f"\nOpen it in the 360 viewer:  uv run sphere-pano view {_show(res['outputs']['panorama'])}")
     return 0
 
 
@@ -277,10 +305,10 @@ def build_parser() -> argparse.ArgumentParser:
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog=(
             "examples:\n"
-            "  sphere-pano scan /Volumes/SDCARD/DCIM          list the panorama sets on a card\n"
-            "  sphere-pano stitch /Volumes/SDCARD/DCIM -o out  stitch every set found\n"
-            "  sphere-pano demo --compare                      synthetic shoot, stitched and scored\n"
-            "  sphere-pano view out/pano_..._360_8192x4096.jpg open a result in the WebGL viewer"
+            "  sphere-pano scan /Volumes/SDCARD/DCIM            list the panorama sets on a card\n"
+            "  sphere-pano stitch /Volumes/SDCARD/DCIM -o out   stitch every set found\n"
+            "  sphere-pano demo --compare                       synthetic shoot, stitched and scored\n"
+            "  sphere-pano view out/pano_..._360_8192x4096.jpg  open a result in the WebGL viewer"
         ),
     )
     ap.add_argument("--version", action="version", version=__version__)
@@ -299,6 +327,11 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--no-fill", action="store_true", help="leave the uncovered sky black")
     b.add_argument("--balance", type=_float_in(0, 1), default=0.45, help="sky/ground tone balance 0..1 (default 0.45)")
     b.add_argument("--ev", type=_float_in(-5, 5), default=0.0, help="brightness adjustment in stops (-5..5)")
+    b.add_argument(
+        "--keep-exposure",
+        action="store_true",
+        help="keep the photos' own exposure instead of normalising the brightness",
+    )
     b.add_argument("--north", action="store_true", help="centre the image on north, not the first photo")
     b.add_argument("--quality", type=_int_in(1, 100), default=95, help="JPEG quality 1..100 (default 95)")
     b.add_argument("--seam-width", type=_int_in(256), default=3072, help="resolution of the seam search (default 3072)")
@@ -307,15 +340,27 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--debug", action="store_true", help="also write a seam-map overlay")
     b.set_defaults(func=cmd_stitch)
 
-    d = sub.add_parser("demo", help="render a synthetic shoot with known ground truth and stitch it")
+    d = sub.add_parser(
+        "demo",
+        help="render a synthetic shoot with known ground truth and stitch it",
+        description=(
+            "Render a synthetic drone sphere shoot (23 photos with gimbal noise, per-shot exposure and "
+            "wind drift), stitch it, and score the result against the scene it was rendered from."
+        ),
+    )
     d.add_argument("-o", "--out", default="demo-output", help="output folder (default: demo-output)")
     d.add_argument(
         "--width",
         type=_int_in(256),
         default=2048,
-        help="panorama width (default 2048; about 5 GB of RAM at 2048-6144, more above)",
+        help="panorama width (default 2048; peak memory about 1.5 GB at 2048, 3.5 GB at 6144)",
     )
-    d.add_argument("--photo-width", type=_int_in(160), default=640, help="synthetic photo width (default 640)")
+    d.add_argument(
+        "--photo-width",
+        type=_int_in(160),
+        default=640,
+        help="synthetic photo width (default 640; 4000 gives 12 MP photos, see the README for time and memory)",
+    )
     d.add_argument(
         "--drift",
         type=_float_in(0, 3),
@@ -325,7 +370,10 @@ def build_parser() -> argparse.ArgumentParser:
     d.add_argument(
         "--compare",
         action="store_true",
-        help="also stitch with the gimbal angles only and with a rotation-only model, and print a comparison",
+        help=(
+            "also stitch with the gimbal angles only, a rotation-only model and OpenCV's stitcher, "
+            "and print a comparison"
+        ),
     )
     d.set_defaults(func=cmd_demo)
 

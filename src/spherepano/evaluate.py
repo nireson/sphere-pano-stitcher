@@ -84,6 +84,11 @@ def drift_error(
     return err, float(np.sqrt(np.mean(np.sum(true**2, axis=1)))), int(sel.sum())
 
 
+def empty_fraction(img: np.ndarray) -> float:
+    """Share of a mosaic with no image in it (near-black, so JPEG noise around zero still counts)."""
+    return round(float((img.max(axis=2) < 3).mean()), 3)
+
+
 def opencv_baseline(paths: list[str], out_path: str) -> dict[str, object]:
     """Stitch the same photos with OpenCV's stock ``cv2.Stitcher`` (PANORAMA mode), for comparison.
 
@@ -102,12 +107,12 @@ def opencv_baseline(paths: list[str], out_path: str) -> dict[str, object]:
     if status != cv2.Stitcher_OK or pano is None:
         return {"ok": False, "status": int(status), "seconds": seconds}
     cv2.imwrite(out_path, pano, [cv2.IMWRITE_JPEG_QUALITY, 92])
-    empty = float((pano.max(axis=2) == 0).mean())
+    empty = empty_fraction(cv2.imread(out_path))  # from the saved file, as the README figures measure it
     return {
         "ok": True,
         "seconds": seconds,
         "width": int(pano.shape[1]),
         "height": int(pano.shape[0]),
-        "empty_fraction": round(empty, 3),
+        "empty_fraction": empty,
         "path": out_path,
     }

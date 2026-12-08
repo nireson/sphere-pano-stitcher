@@ -65,3 +65,40 @@ def test_too_few_photos_says_why(shoot, tmp_path: Path, capsys: pytest.CaptureFi
         shutil.copy(p, tmp_path)
     assert main(["stitch", str(tmp_path)]) == 1
     assert "needs at least 6 photos" in capsys.readouterr().out
+
+
+def test_unwritable_output_folder_is_a_clean_error(shoot, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    import os
+
+    folder = str(Path(shoot[2][0]).parent)
+    ro = tmp_path / "ro"
+    ro.mkdir()
+    ro.chmod(0o555)
+    try:
+        if os.access(ro, os.W_OK):  # running as root: permissions aren't enforced
+            pytest.skip("permissions not enforced")
+        assert main(["stitch", folder, "-o", str(ro / "x"), "--width", "512"]) == 2
+        assert "Cannot write to" in capsys.readouterr().err
+    finally:
+        ro.chmod(0o755)
+
+
+def test_repeated_small_group_warnings_are_collapsed(shoot, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    from PIL import Image
+
+    for i, p in enumerate(shoot[2][:3]):
+        # three single photos hours apart: three one-photo groups with the same warning
+        dst = tmp_path / f"single_{i}.jpg"
+        shutil.copy(p, dst)
+        with Image.open(dst) as im:
+            exif = im.getexif()
+            xmp = im.info.get("xmp")
+        ifd = exif.get_ifd(0x8769)
+        stamp = f"2026:01:0{i + 2} 12:00:00"
+        ifd[0x9003] = stamp
+        exif[0x0132] = stamp
+        with Image.open(p) as im:
+            im.save(dst, exif=exif.tobytes(), xmp=xmp)
+    assert main(["scan", str(tmp_path)]) == 0
+    out = capsys.readouterr().out
+    assert "3 groups: Only 1 photo(s)" in out

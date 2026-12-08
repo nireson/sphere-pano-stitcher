@@ -289,12 +289,20 @@ def align(
     per_image = np.zeros(n, int)
     np.add.at(per_image, m3.i, 1)
     np.add.at(per_image, m3.j, 1)
-    warnings += [
-        f"{photos[k].name} has few matching features ({per_image[k]}); its gimbal angles are mostly trusted."
-        for k in range(n)
-        if per_image[k] < 25
-    ]
     corr = [math.degrees(np.linalg.norm(so3_log(R0[k].T @ R[k]))) for k in range(n)]
+    for k in range(n):
+        if per_image[k] >= 25:
+            continue
+        if corr[k] > 4.0:  # well beyond typical gimbal error: the few matches may be wrong
+            warnings.append(
+                f"{photos[k].name} has few matching features ({per_image[k]}) and was moved {corr[k]:.1f} deg "
+                "from its gimbal angles; check that part of the panorama."
+            )
+        else:
+            warnings.append(
+                f"{photos[k].name} has few matching features ({per_image[k]}); its placement leans on the gimbal "
+                "angles."
+            )
     level, tilt_deg = levelling(R0, R)
     if tilt_deg > 0.05:
         log(f"levelled the horizon by {tilt_deg:.2f} deg")

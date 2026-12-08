@@ -251,12 +251,17 @@ def render_view(
     f = (width / 2) / math.tan(math.radians(hfov_deg) / 2)
     s = supersample
     us = (np.arange(width * s) + 0.5) / s - 0.5
-    vs = (np.arange(height * s) + 0.5) / s - 0.5
-    U, V = np.meshgrid(us, vs)
-    d = pixel_to_cam(U, V, f, width / 2, height / 2) @ R.T
-    lin = scene.radiance(d, center) * gain
-    lin = lin.reshape(height, s, width, s, 3).mean(axis=(1, 3))  # box-filter anti-aliasing
-    return np.clip(linear_to_srgb(lin) * 255 + 0.5, 0, 255).astype(np.uint8)
+    out = np.empty((height, width, 3), np.uint8)
+    step = max(1, 2**19 // (width * s * s))  # strips of ~0.5 M samples keep a 12 MP render under ~1 GB
+    for y0 in range(0, height, step):
+        y1 = min(height, y0 + step)
+        vs = (np.arange(y0 * s, y1 * s) + 0.5) / s - 0.5
+        U, V = np.meshgrid(us, vs)
+        d = pixel_to_cam(U, V, f, width / 2, height / 2) @ R.T
+        lin = scene.radiance(d, center) * gain
+        lin = lin.reshape(y1 - y0, s, width, s, 3).mean(axis=(1, 3))  # box-filter anti-aliasing
+        out[y0:y1] = np.clip(linear_to_srgb(lin) * 255 + 0.5, 0, 255).astype(np.uint8)
+    return out
 
 
 def _xmp(shot: Shot, rel_alt: float) -> bytes:
