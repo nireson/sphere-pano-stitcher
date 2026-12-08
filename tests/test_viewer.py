@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import http.server
+import re
+import socket
 import threading
 import urllib.error
 import urllib.request
@@ -10,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from spherepano.viewer import make_handler
+from spherepano.viewer import bind, make_handler, viewer_html
 
 
 def test_serves_only_requested_file(tmp_path: Path) -> None:
@@ -33,3 +35,31 @@ def test_serves_only_requested_file(tmp_path: Path) -> None:
     finally:
         httpd.shutdown()
         httpd.server_close()
+
+
+def test_hidden_attribute_beats_id_display_rules() -> None:
+    """Elements toggled with ``el.hidden`` must really disappear, even with an ID rule setting display.
+
+    (A ``#empty { display: flex }`` rule once kept the "drop a panorama here" text over every
+    loaded image, because author CSS overrides the browser's built-in ``[hidden]`` style.)
+    """
+    html = viewer_html().decode()
+    assert re.search(r"\[hidden\]\s*\{\s*display:\s*none\s*!important", html)
+    for el in set(re.findall(r"\$\('#([\w-]+)'\)\.hidden\s*=", html)):
+        assert f'id="{el}"' in html
+
+
+def test_bind_falls_back_to_a_free_port(capsys: pytest.CaptureFixture[str]) -> None:
+    busy = socket.socket()
+    busy.bind(("127.0.0.1", 0))
+    busy.listen()
+    port = busy.getsockname()[1]
+    try:
+        httpd = bind(port, http.server.BaseHTTPRequestHandler)
+        try:
+            assert httpd.server_address[1] not in (port, 0)
+            assert "in use" in capsys.readouterr().out
+        finally:
+            httpd.server_close()
+    finally:
+        busy.close()

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>360 viewer</title>
 <style>
+  [hidden] { display: none !important; }
   :root { --text: #eef0f3; --muted: #aeb5c0; --accent: #f2a33a; --glass: rgba(16, 18, 24, .64); }
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: var(--text);
     font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
@@ -15,19 +16,26 @@
   #title { position: fixed; left: 14px; top: 14px; padding: 8px 12px; max-width: 60vw;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #title span { color: var(--muted); margin-left: 8px; }
-  #ctrls { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); display: flex; gap: 4px; padding: 5px; }
+  /* left/right 0 + auto margins (not left: 50% + translate) so the bar may use the full width before wrapping */
+  #ctrls { position: fixed; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: calc(100vw - 24px);
+    bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center;
+    gap: 4px; padding: 5px; box-sizing: border-box; }
   #ctrls button, #ctrls label { appearance: none; border: 0; background: transparent; color: var(--text); font: inherit;
     padding: 8px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
   #ctrls button:hover, #ctrls label:hover { background: rgba(255, 255, 255, .1); }
   #ctrls button[aria-pressed="true"] { background: rgba(242, 163, 58, .22); color: #ffd59a; }
+  #ctrls button:focus-visible, #ctrls label:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+  kbd { font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); padding: 2px 5px;
+    border: 1px solid rgba(255, 255, 255, .22); border-bottom-width: 2px; border-radius: 4px; margin: 0 2px; }
   #ctrls input { display: none; }
   #help { position: fixed; left: 50%; transform: translateX(-50%); bottom: 72px; color: var(--muted);
     padding: 7px 11px; font-size: 12px; white-space: nowrap; pointer-events: none; transition: opacity .6s; }
   #empty { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
-    color: var(--muted); pointer-events: none; }
+    color: var(--muted); pointer-events: none; padding: 0 24px; }
   #empty b { color: var(--text); display: block; font-size: 18px; margin-bottom: 6px; }
   body.dragover #empty { color: var(--accent); }
-  @media (max-width: 700px) { #help { display: none; } #ctrls button, #ctrls label { padding: 8px; } }
+  @media (max-width: 700px) { #help { display: none; } #ctrls button, #ctrls label { padding: 8px 9px; } }
+  @media (max-width: 480px) { #dims { display: none; } #title { max-width: calc(100vw - 28px); } }
 </style>
 </head>
 <body>
@@ -35,13 +43,13 @@
 <div id="title" class="glass" hidden><b id="name"></b><span id="dims"></span></div>
 <div id="empty"><div><b>360 viewer</b>Drop an equirectangular JPEG here, or choose one below.</div></div>
 <div id="ctrls" class="glass">
-  <label title="Open a panorama">Open...<input id="file" type="file" accept="image/*"></label>
+  <label title="Open a panorama">Open…<input id="file" type="file" accept="image/*"></label>
   <button id="b-planet" aria-pressed="false" title="Little planet (P)">Little planet</button>
   <button id="b-rotate" aria-pressed="false" title="Auto-rotate (R)">Auto-rotate</button>
   <button id="b-reset" title="Reset view (0)">Reset</button>
   <button id="b-full" title="Full screen (F)">Full screen</button>
 </div>
-<div id="help" class="glass">Drag to look around - scroll or pinch to zoom - P little planet - R rotate - F full screen</div>
+<div id="help" class="glass">Drag to look around · scroll or pinch to zoom · <kbd>P</kbd> little planet · <kbd>R</kbd> rotate · <kbd>F</kbd> full screen</div>
 <script>
 /* Dependency-free WebGL 2 viewer for equirectangular panoramas.
  *
@@ -57,6 +65,7 @@
   const canvas = $('#c');
   const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const scripted = new URLSearchParams(location.search).has('script');
   if (!gl) { $('#empty').innerHTML = '<div><b>WebGL 2 is not available</b>This viewer needs a browser with WebGL 2.</div>'; return; }
 
   const VS = `#version 300 es
@@ -221,6 +230,8 @@
   }, { passive: false });
   addEventListener('resize', () => { dirty = true; });
   addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    $('#help').style.opacity = 0;
     const step = Math.min(V.fov, 120) * DEG * 0.08;
     if (e.key === 'ArrowLeft') V.yaw -= step;
     else if (e.key === 'ArrowRight') V.yaw += step;
@@ -230,7 +241,7 @@
     else if (e.key === '-' || e.key === '_') { V.fov *= 1.15; clampFov(); }
     else if (e.key === 'p' || e.key === 'P') togglePlanet();
     else if (e.key === 'r' || e.key === 'R') setRotate(!V.rotate);
-    else if (e.key === 'f' || e.key === 'F') toggleFull();
+    else if ((e.key === 'f' || e.key === 'F') && canFull) toggleFull();
     else if (e.key === '0') reset();
     else return;
     dirty = true;
@@ -242,6 +253,8 @@
     $('#b-planet').setAttribute('aria-pressed', String(toPlanet));
   }
   function setRotate(on) { V.rotate = on; $('#b-rotate').setAttribute('aria-pressed', String(on)); }
+  const canFull = !!document.documentElement.requestFullscreen;
+  if (!canFull) $('#b-full').hidden = true;   // e.g. iPhone Safari
   function toggleFull() {
     if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen();
   }
@@ -270,10 +283,11 @@
     $('#empty').hidden = true;
     $('#title').hidden = false;
     $('#name').textContent = name;
-    $('#dims').textContent = `${bmp.width.toLocaleString()} x ${bmp.height.toLocaleString()}`;
-    document.title = name + ' - 360';
+    $('#dims').textContent = `${bmp.width.toLocaleString()} × ${bmp.height.toLocaleString()}`;
+    document.title = name + ' · 360';
     ready = true; dirty = true;
-    if (!reduceMotion) setRotate(true);
+    if (!reduceMotion && !scripted) setRotate(true);
+    document.body.dataset.ready = '1';
   }
   $('#file').addEventListener('change', (e) => { const f = e.target.files[0]; if (f) show(f, f.name); });
   addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dragover'); });
@@ -290,7 +304,22 @@
       .then((b) => show(b, decodeURIComponent(src.split('/').pop())))
       .catch((err) => { $('#empty b').textContent = 'Could not load ' + src; $('#empty b').nextSibling.textContent = String(err); });
   }
-  setTimeout(() => { $('#help').style.opacity = 0; }, 9000);
+  setTimeout(() => { $('#help').style.opacity = 0; }, 6000);
+
+  // ?script: no auto-rotate and no help pill; window.panoView.set({yaw, pitch, fov, k}) (degrees)
+  // renders one exact frame. scripts/make_demo.py uses it to record the demo GIF frame by frame.
+  if (scripted) $('#help').hidden = true;
+  window.panoView = {
+    set(s) {
+      anim = null; setRotate(false); V.vyaw = V.vpitch = 0;
+      if (s.yaw !== undefined) V.yaw = s.yaw * DEG;
+      if (s.pitch !== undefined) V.pitch = clampPitch(s.pitch * DEG);
+      if (s.k !== undefined) V.k = s.k;
+      if (s.fov !== undefined) V.fov = Math.min(s.fov, maxFovFor(V.k));
+      if (ready) draw();
+      dirty = false;
+    },
+  };
 })();
 </script>
 </body>

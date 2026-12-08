@@ -6,6 +6,7 @@ hosted anywhere static; pass a panorama with ``?src=<url>`` or drop a file onto 
 
 from __future__ import annotations
 
+import errno
 import http.server
 import mimetypes
 import os
@@ -55,14 +56,25 @@ def make_handler(image_path: str) -> type[http.server.BaseHTTPRequestHandler]:
     return Handler
 
 
+def bind(port: int, handler: type[http.server.BaseHTTPRequestHandler]) -> http.server.ThreadingHTTPServer:
+    """Listen on 127.0.0.1:port, or on any free port if that one is taken."""
+    try:
+        return http.server.ThreadingHTTPServer(("127.0.0.1", port), handler)
+    except OSError as e:
+        if e.errno != errno.EADDRINUSE or port == 0:
+            raise
+        print(f"Port {port} is in use; using a free port instead (choose one with --port).", flush=True)
+        return http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
+
+
 def serve(path: str, port: int = 8723, open_browser: bool = True) -> None:
     """Serve the viewer and one panorama on 127.0.0.1 and open it. Blocks until Ctrl-C."""
     path = os.path.abspath(path)
     if not os.path.isfile(path):
         raise SystemExit(f"Not a file: {path}")
-    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", port), make_handler(path))
+    httpd = bind(port, make_handler(path))
     url = f"http://127.0.0.1:{httpd.server_address[1]}/?src={urllib.parse.quote(os.path.basename(path))}"
-    print(f"Viewer: {url}  (Ctrl-C to stop)")
+    print(f"Viewer: {url}  (Ctrl-C to stop)", flush=True)
     if open_browser:
         threading.Timer(0.3, webbrowser.open, args=(url,)).start()
     try:
