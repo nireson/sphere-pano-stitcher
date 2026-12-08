@@ -48,3 +48,20 @@ def test_duplicates_and_non_jpegs_are_reported(shoot, tmp_path: Path) -> None:
     assert len(r.sets) == 1 and len(r.sets[0].photos) == len(shoot[1])
     assert reasons.count("duplicate of another photo") == len(shoot[1])
     assert "not a readable JPEG" in reasons
+
+
+def test_view_rejects_a_file_that_is_not_a_jpeg(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    bad = tmp_path / "a.jpg"
+    bad.write_text("hi")
+    assert main(["view", str(bad), "--no-browser"]) == 2
+    assert "Not a readable JPEG" in capsys.readouterr().err
+
+
+def test_too_few_photos_says_why(shoot, tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    import shutil
+
+    _, _, paths = shoot
+    for p in paths[:2]:
+        shutil.copy(p, tmp_path)
+    assert main(["stitch", str(tmp_path)]) == 1
+    assert "needs at least 6 photos" in capsys.readouterr().out

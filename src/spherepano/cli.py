@@ -30,6 +30,9 @@ def _print_scan(r: ScanResult) -> None:
     if r.small:
         n = sum(len(s.photos) for s in r.small)
         print(f"  skipped {n} photo(s) in {len(r.small)} group(s) that are not panorama sets")
+        for s in r.small:
+            for w in s.warnings:
+                print(f"      ! {s.photos[0].name}: {w}")
     if r.rejected:
         reasons: dict[str, int] = {}
         for x in r.rejected:
@@ -139,7 +142,7 @@ def cmd_stitch(args: argparse.Namespace) -> int:
         print(f"\n=== set {i + 1}/{len(sets)}: {s.label} -> {out}")
         t0 = time.time()
         pr = _Progress()
-        res = stitch(s.photos, out, opt, progress=pr, log=pr.log)
+        res = stitch(s.photos, out, opt, progress=pr, log=pr.log, set_warnings=s.warnings)
         print(f"  -> {res['outputs']['panorama']}  ({time.time() - t0:.0f}s)")
         for w in res["warnings"]:
             print("  !", w)
@@ -224,6 +227,19 @@ def cmd_demo(args: argparse.Namespace) -> int:
         print(f"\n  {'variant':<28}{'orientation err':>17}{'ground PSNR':>13}{'photographed':>14}")
         for label, _, a, s in rows:
             print(f"  {label:<28}{a.median_deg:>13.3f} deg{s.psnr_ground:>10.1f} dB{s.psnr_photographed:>11.1f} dB")
+    if args.compare:
+        print("\nOpenCV's stock stitcher (cv2.Stitcher, PANORAMA mode) on the same photos")
+        os.makedirs(os.path.join(args.out, "compare", "opencv"), exist_ok=True)
+        b = evaluate.opencv_baseline(
+            [p.path for p in photos], os.path.join(args.out, "compare", "opencv", "opencv_stitcher.jpg")
+        )
+        if b["ok"]:
+            print(
+                f"  {b['width']} x {b['height']} px in {b['seconds']} s, {b['empty_fraction']:.0%} of the frame empty;"
+                " not a 360 equirectangular image, so it can't be scored against the truth"
+            )
+        else:
+            print(f"  failed (status {b['status']}) after {b['seconds']} s")
     print()
     for k, v in res["outputs"].items():
         print(f"  {k:<10} {v}")
@@ -238,17 +254,40 @@ def cmd_view(args: argparse.Namespace) -> int:
     if not os.path.isfile(args.path):
         print(f"No such file: {args.path}", file=sys.stderr)
         return 2
+    from PIL import Image
+
+    try:
+        with Image.open(args.path) as im:
+            fmt, (w, h) = im.format, im.size
+    except Exception:  # any decode failure means the browser can't show it either
+        fmt, w, h = None, 0, 0
+    if fmt != "JPEG":
+        print(f"Not a readable JPEG: {args.path}", file=sys.stderr)
+        return 2
+    if abs(w - 2 * h) > 2:
+        print(f"Note: {w} x {h} is not 2:1, so this is probably not an equirectangular panorama.")
     serve(args.path, port=args.port, open_browser=not args.no_browser)
     return 0
 
 
 def build_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(prog="sphere-pano", description="Stitch drone sphere panoramas into 360 images.")
+    ap = argparse.ArgumentParser(
+        prog="sphere-pano",
+        description="Stitch drone sphere panoramas into 360 images.",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "examples:\n"
+            "  sphere-pano scan /Volumes/SDCARD/DCIM          list the panorama sets on a card\n"
+            "  sphere-pano stitch /Volumes/SDCARD/DCIM -o out  stitch every set found\n"
+            "  sphere-pano demo --compare                      synthetic shoot, stitched and scored\n"
+            "  sphere-pano view out/pano_..._360_8192x4096.jpg open a result in the WebGL viewer"
+        ),
+    )
     ap.add_argument("--version", action="version", version=__version__)
     sub = ap.add_subparsers(dest="cmd", required=True)
 
     a = sub.add_parser("scan", help="list the panorama sets found in folders/files")
-    a.add_argument("paths", nargs="+")
+    a.add_argument("paths", nargs="+", help="folders and/or JPEGs")
     a.set_defaults(func=cmd_scan)
 
     b = sub.add_parser("stitch", help="stitch panorama set(s)")
@@ -292,8 +331,10 @@ def build_parser() -> argparse.ArgumentParser:
 
     v = sub.add_parser("view", help="open a 360 JPEG in the local WebGL viewer")
     v.add_argument("path", help="an equirectangular JPEG")
-    v.add_argument("--port", type=_int_in(0, 65535), default=8723, help="0 picks any free port")
-    v.add_argument("--no-browser", action="store_true")
+    v.add_argument(
+        "--port", type=_int_in(0, 65535), default=8723, help="local port (default 8723; 0 picks any free port)"
+    )
+    v.add_argument("--no-browser", action="store_true", help="print the URL instead of opening a browser")
     v.set_defaults(func=cmd_view)
     return ap
 

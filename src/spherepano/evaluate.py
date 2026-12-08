@@ -82,3 +82,32 @@ def drift_error(
         est -= est.mean(axis=0)
     err = float(np.sqrt(np.mean(np.sum((est - true) ** 2, axis=1))))
     return err, float(np.sqrt(np.mean(np.sum(true**2, axis=1)))), int(sel.sum())
+
+
+def opencv_baseline(paths: list[str], out_path: str) -> dict[str, object]:
+    """Stitch the same photos with OpenCV's stock ``cv2.Stitcher`` (PANORAMA mode), for comparison.
+
+    Settings: default spherical warper, graph-cut seams and multi-band blending, wave correction
+    off (it assumes a level horizontal sweep). It ignores the gimbal metadata and has no notion of a
+    full sphere, so this is a fair picture of what the off-the-shelf tool does with a drone set.
+    """
+    import time
+
+    imgs = [cv2.imread(p) for p in paths]
+    st = cv2.Stitcher_create(cv2.Stitcher_PANORAMA)
+    st.setWaveCorrection(False)
+    t0 = time.time()
+    status, pano = st.stitch(imgs)
+    seconds = round(time.time() - t0, 1)
+    if status != cv2.Stitcher_OK or pano is None:
+        return {"ok": False, "status": int(status), "seconds": seconds}
+    cv2.imwrite(out_path, pano, [cv2.IMWRITE_JPEG_QUALITY, 92])
+    empty = float((pano.max(axis=2) == 0).mean())
+    return {
+        "ok": True,
+        "seconds": seconds,
+        "width": int(pano.shape[1]),
+        "height": int(pano.shape[0]),
+        "empty_fraction": round(empty, 3),
+        "path": out_path,
+    }
