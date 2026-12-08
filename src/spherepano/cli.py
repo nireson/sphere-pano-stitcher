@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
 import os
 import sys
 import time
@@ -161,6 +162,8 @@ def cmd_stitch(args: argparse.Namespace) -> int:
         parallax=False if args.no_parallax else "auto",
         include_gps=args.keep_gps,
         debug=args.debug,
+        seam_mode=args.seams,
+        blend_mode=args.blend,
     )
     for i, s in enumerate(sets):
         out = args.out or os.path.join(os.path.dirname(s.photos[0].path), "stitched")
@@ -209,6 +212,8 @@ def cmd_demo(args: argparse.Namespace) -> int:
         variants += [
             ("prior", "gimbal angles only", replace(base, name="prior", bundle_adjust=False, debug=False)),
             ("rotation", "rotation-only bundle adj.", replace(base, name="rotation", parallax=False, debug=False)),
+            ("nearest", "nearest-centre seams", replace(base, name="nearest", seam_mode="nearest", debug=False)),
+            ("feather", "feather blend, no seams", replace(base, name="feather", blend_mode="feather", debug=False)),
         ]
 
     rows = []
@@ -241,14 +246,16 @@ def cmd_demo(args: argparse.Namespace) -> int:
     gain = acc.prior_median_deg / max(acc.median_deg, 1e-9)
     print(
         f"  orientation error       median {acc.median_deg:.3f} deg, max {acc.max_deg:.3f} deg "
-        f"(gimbal angles: {acc.prior_median_deg:.2f} deg, {gain:.0f}x better)"
+        f"(gimbal: {acc.prior_median_deg:.2f} deg, {gain:.0f}x better)"
     )
+    if acc.max_deg > acc.prior_median_deg:
+        print("  !  the worst photo is placed less accurately than the gimbal angles' median (few matches?)")
     if args.drift > 0:
         err, true_rms, n_ground = evaluate.drift_error(res["model"], shots, synthetic.ALTITUDE_M, acc.frame)
         state = "chosen" if res["parallax_model"] else "not chosen"
         print(
-            f"  drift model             {state}; positions of the {n_ground} ground-facing photos within "
-            f"{err * 100:.0f} cm rms (true drift {true_rms * 100:.0f} cm rms)"
+            f"  drift model             {state}; {n_ground} ground-facing photos placed within "
+            f"{err * 100:.0f} cm rms (true drift {true_rms * 100:.0f} cm)"
         )
     print(f"  PSNR vs. ground truth   {sc.psnr_photographed:.1f} dB photographed area, {sc.psnr_ground:.1f} dB ground")
     if len(rows) > 1:
@@ -338,6 +345,18 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--no-parallax", action="store_true", help="pure-rotation model (no drift correction)")
     b.add_argument("--keep-gps", action="store_true", help="copy the GPS position into the output EXIF")
     b.add_argument("--debug", action="store_true", help="also write a seam-map overlay")
+    b.add_argument(
+        "--seams",
+        choices=("graphcut", "nearest"),
+        default="graphcut",
+        help="seam method (default graphcut; nearest = nearest photo centre, for comparison)",
+    )
+    b.add_argument(
+        "--blend",
+        choices=("multiband", "feather"),
+        default="multiband",
+        help="blend method (default multiband; feather = edge-weighted average with no seams, for comparison)",
+    )
     b.set_defaults(func=cmd_stitch)
 
     d = sub.add_parser(
@@ -371,8 +390,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--compare",
         action="store_true",
         help=(
-            "also stitch with the gimbal angles only, a rotation-only model and OpenCV's stitcher, "
-            "and print a comparison"
+            "also stitch with the gimbal angles only, a rotation-only model, naive seams, a feather "
+            "blend and OpenCV's stitcher, and print a comparison"
         ),
     )
     d.set_defaults(func=cmd_demo)
@@ -388,6 +407,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: Sequence[str] | None = None) -> int:
+    # line-buffered stdout, so errors on stderr land after the lines that came before them even
+    # when both are redirected to one file
+    reconfigure = getattr(sys.stdout, "reconfigure", None)
+    if reconfigure is not None:
+        with contextlib.suppress(ValueError, OSError):
+            reconfigure(line_buffering=True)
     args = build_parser().parse_args(argv)
     return int(args.func(args))
 

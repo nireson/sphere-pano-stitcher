@@ -144,3 +144,33 @@ def blend(
         res[cov < 0.5] = 0
     log(f"blend: {W}x{H}, {L} levels{' (log)' if log_domain else ''} ({time.time() - t0:.1f}s)")
     return np.maximum(res, 0, out=res), cov
+
+
+def feather_blend(
+    al: Alignment,
+    ph: Photometric,
+    W: int,
+    H: int,
+    center_lon: float,
+    load_src: Callable[[int], np.ndarray],
+    progress: Callable[[float], None] | None = None,
+    log: Log = print,
+) -> tuple[np.ndarray, np.ndarray]:
+    """The naive alternative to seams + multi-band: every photo averaged in, weighted by its
+    distance from the photo edge. Kept for comparisons; any misregistration shows as ghosting."""
+    t0 = time.time()
+    acc = np.zeros((H, W, 3), np.float32)
+    wsum = np.zeros((H, W), np.float32)
+    boxes = photo_boxes(al, W, H, center_lon, margin=2)
+    n = len(al.rotations)
+    for k in range(n):
+        if progress:
+            progress(k / n)
+        wp = warp_photo(al, ph, k, load_src(k), W, H, center_lon, boxes[k], want_edge=True)
+        assert wp.edge is not None
+        scatter_add_wrap(acc, wp.y0, wp.x0, wp.img * wp.edge[..., None])
+        scatter_add_wrap(wsum, wp.y0, wp.x0, wp.edge)
+    cov = (wsum > 1e-6).astype(np.float32)
+    res = acc / np.maximum(wsum, 1e-6)[..., None]
+    log(f"feather blend: {W}x{H} ({time.time() - t0:.1f}s)")
+    return res, cov

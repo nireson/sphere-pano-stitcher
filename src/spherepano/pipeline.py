@@ -16,7 +16,7 @@ import numpy as np
 from . import fill as fill_mod
 from . import output, photometric
 from .align import Alignment, Log, align, load_image
-from .blend import blend, choose_levels
+from .blend import blend, choose_levels, feather_blend
 from .metadata import Photo
 from .photometric import Photometric
 from .projection import photo_boxes
@@ -51,6 +51,8 @@ class Options:
     bundle_adjust: bool = True  # False: place photos by their gimbal angles only (for comparisons)
     highlight_knee: float = 0.72
     log_blend: bool = True
+    seam_mode: str = "graphcut"  # "graphcut", or "nearest" (nearest photo centre, for comparisons)
+    blend_mode: str = "multiband"  # "multiband", or "feather" (edge-weighted average, no seams)
     include_gps: bool = False  # copy the first photo's GPS position into the output EXIF
     debug: bool = False  # also write a seam-map overlay
     name: str | None = None
@@ -136,37 +138,57 @@ def stitch(
     center = heading_of(al, photos, opt.center)
     log(f"output {W}x{H} (native {native:.0f}), heading {math.degrees(center):.1f} deg")
 
-    # ---- seams at reduced resolution
-    Ws = min(opt.seam_width, W)
-    Ws -= Ws % 2
-    Hs = Ws // 2
-    seam_src_w = round(al.width * min(1.0, 1.25 * Ws / native))
-    boxes = photo_boxes(al, Ws, Hs, center, margin=3)
-    warps = []
-    for k in range(len(photos)):
-        prog("Finding seams", 0.3 * k / len(photos))
-        src = load_image(photos[k].path, full_w, seam_src_w)
-        warps.append(
-            warp_photo(al, ph, k, src, Ws, Hs, center, boxes[k], step=4, interp=cv2.INTER_LINEAR, want_extras=True)
-        )
-    labels = find_seams(warps, Ws, Hs, log=log, progress=lambda f: prog("Finding seams", 0.3 + 0.7 * f))
-    del warps
-
-    # ---- full-resolution multi-band blend
     src_w = round(al.width * min(1.0, 1.2 * W / native))
-    pano, cov = blend(
-        al,
-        ph,
-        labels,
-        W,
-        H,
-        center,
-        levels,
-        lambda k: load_image(photos[k].path, full_w, src_w),
-        progress=lambda f: prog("Blending", f),
-        log=log,
-        log_domain=opt.log_blend,
-    )
+    labels: np.ndarray | None = None
+    if opt.blend_mode == "feather":
+        pano, cov = feather_blend(
+            al,
+            ph,
+            W,
+            H,
+            center,
+            lambda k: load_image(photos[k].path, full_w, src_w),
+            progress=lambda f: prog("Blending", f),
+            log=log,
+        )
+    else:
+        # ---- seams at reduced resolution
+        Ws = min(opt.seam_width, W)
+        Ws -= Ws % 2
+        Hs = Ws // 2
+        seam_src_w = round(al.width * min(1.0, 1.25 * Ws / native))
+        boxes = photo_boxes(al, Ws, Hs, center, margin=3)
+        warps = []
+        for k in range(len(photos)):
+            prog("Finding seams", 0.3 * k / len(photos))
+            src = load_image(photos[k].path, full_w, seam_src_w)
+            warps.append(
+                warp_photo(al, ph, k, src, Ws, Hs, center, boxes[k], step=4, interp=cv2.INTER_LINEAR, want_extras=True)
+            )
+        labels = find_seams(
+            warps,
+            Ws,
+            Hs,
+            log=log,
+            progress=lambda f: prog("Finding seams", 0.3 + 0.7 * f),
+            graph_cut=opt.seam_mode == "graphcut",
+        )
+        del warps
+
+        # ---- full-resolution multi-band blend
+        pano, cov = blend(
+            al,
+            ph,
+            labels,
+            W,
+            H,
+            center,
+            levels,
+            lambda k: load_image(photos[k].path, full_w, src_w),
+            progress=lambda f: prog("Blending", f),
+            log=log,
+            log_domain=opt.log_blend,
+        )
 
     # ---- holes
     prog("Filling sky", 0.0)
@@ -186,7 +208,7 @@ def stitch(
     output.save_equirect(paths["panorama"], img, heading_deg, photos, opt.jpeg_quality, opt.include_gps)
     paths["preview"] = os.path.join(out_dir, f"{base}_preview.jpg")
     cv2.imwrite(paths["preview"], output.preview(img), [cv2.IMWRITE_JPEG_QUALITY, 88])
-    if opt.debug:
+    if opt.debug and labels is not None:
         paths["seams"] = os.path.join(out_dir, f"{base}_seams.jpg")
         cv2.imwrite(paths["seams"], seam_overlay(img, labels), [cv2.IMWRITE_JPEG_QUALITY, 90])
     if opt.planet and hole_frac < 0.4:

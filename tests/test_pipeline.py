@@ -73,3 +73,17 @@ def test_default_stitch_keeps_white_clouds_white(result) -> None:
     pano = cv2.imread(result["outputs"]["panorama"])
     grey = cv2.cvtColor(pano, cv2.COLOR_BGR2GRAY)
     assert np.percentile(grey, 99.5) > 220
+
+
+@pytest.mark.parametrize("kw", [{"blend_mode": "feather"}, {"seam_mode": "nearest"}])
+def test_comparison_composites_cover_the_same_sphere(shoot, result, tmp_path: Path, kw: dict) -> None:
+    """The naive composites used in ``demo --compare`` run end to end and look like the default."""
+    _, _, paths = shoot
+    photos = scan([str(Path(paths[0]).parent)]).sets[0].photos
+    opt = Options(width=1024, seam_width=1024, center="north", name="cmp", planet=False, **kw)
+    res = stitch(photos, str(tmp_path), opt, log=lambda _m: None)
+    ref = cv2.imread(result["outputs"]["panorama"]).astype(np.float32)
+    img = cv2.imread(res["outputs"]["panorama"]).astype(np.float32)
+    assert img.shape == ref.shape
+    assert res["fill"]["hole_fraction"] == pytest.approx(result["fill"]["hole_fraction"], abs=0.02)
+    assert np.abs(img - ref).mean() < 6.0  # same alignment and exposure; only the compositing differs

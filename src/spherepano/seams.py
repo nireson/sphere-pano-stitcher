@@ -79,8 +79,12 @@ def find_seams(
     cycles: int = 2,
     log: Log = print,
     progress: Callable[[float], None] | None = None,
+    graph_cut: bool = True,
 ) -> np.ndarray:
-    """Label map (H, W) of photo indices (-1 = no photo)."""
+    """Label map (H, W) of photo indices (-1 = no photo).
+
+    ``graph_cut=False`` stops after the initial labelling (each pixel from the photo whose centre
+    is nearest, avoiding blown highlights): the naive seams used in comparisons."""
     n = len(warps)
     vert_len = np.cos(math.pi / 2 - np.arange(1, H + 1) / H * math.pi).astype(np.float32)
     data, cols, valids = _data_costs(warps, W, H)
@@ -96,6 +100,8 @@ def find_seams(
             cur[better] = d[better]
             lab[wp.y0 : wp.y0 + wp.h, a:b][better] = k
     lab[best >= INF] = -1
+    if not graph_cut:
+        return lab
     if maxflow is None:
         log("PyMaxflow not installed: using nearest-centre seams")
         return lab

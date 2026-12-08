@@ -144,9 +144,12 @@ class Scene:
         haze = 0.7 * (1.0 - np.exp(-np.maximum(r - 3.0, 0) / 25.0))
         return col * (1 - haze[..., None]) + HORIZON_HAZE * haze[..., None]
 
-    def radiance(self, d: FloatArray, centers: FloatArray | None = None) -> np.ndarray:
+    def radiance(self, d: FloatArray, centers: FloatArray | None = None, cloud_shift: float = 0.0) -> np.ndarray:
         """Linear BGR radiance (..., 3) for unit directions (..., 3), seen from ``centers`` (..., 3)
-        in units of the height above the ground (default: the panorama centre)."""
+        in units of the height above the ground (default: the panorama centre).
+
+        ``cloud_shift`` (radians) turns the cloud layer about the vertical, for shoots where the
+        clouds move between frames."""
         z = d[..., 2]
         g = d
         if centers is not None:
@@ -156,8 +159,12 @@ class Scene:
             g = np.where((z < 0)[..., None], p / np.linalg.norm(p, axis=-1, keepdims=True), d)
         ground = self._ground(g)
         # sky: blue gradient with soft clouds (texture the matcher can use near the horizon)
-        b = self._field(d, self.cells_b)
-        fine = self._field(d, self.detail)
+        dc = d
+        if cloud_shift:
+            c, sn = math.cos(cloud_shift), math.sin(cloud_shift)
+            dc = d @ np.array([[c, sn, 0], [-sn, c, 0], [0, 0, 1]], np.float32)
+        b = self._field(dc, self.cells_b)
+        fine = self._field(dc, self.detail)
         t = np.clip(z, 0, 1)[..., None]
         blue = (1 - t) * np.array([0.80, 0.55, 0.35], np.float32) + t * np.array([0.55, 0.20, 0.06], np.float32)
         cloud = np.clip((b + 0.4 * fine - 0.3) * 1.6, 0, 1)
@@ -245,6 +252,7 @@ def render_view(
     gain: float = 1.0,
     supersample: int = 2,
     center: FloatArray | None = None,
+    cloud_shift: float = 0.0,
 ) -> np.ndarray:
     """8-bit sRGB BGR image of the scene through a pinhole camera with rotation R (camera -> world),
     optionally displaced by ``center`` (units of the height above the ground)."""
@@ -258,7 +266,7 @@ def render_view(
         vs = (np.arange(y0 * s, y1 * s) + 0.5) / s - 0.5
         U, V = np.meshgrid(us, vs)
         d = pixel_to_cam(U, V, f, width / 2, height / 2) @ R.T
-        lin = scene.radiance(d, center) * gain
+        lin = scene.radiance(d, center, cloud_shift) * gain
         lin = lin.reshape(y1 - y0, s, width, s, 3).mean(axis=(1, 3))  # box-filter anti-aliasing
         out[y0:y1] = np.clip(linear_to_srgb(lin) * 255 + 0.5, 0, 255).astype(np.uint8)
     return out
@@ -306,12 +314,14 @@ def write_shoot(
     rows: tuple[tuple[float, int], ...] = DEFAULT_ROWS,
     drift_m: float = 0.0,
     altitude_m: float = ALTITUDE_M,
+    cloud_drift_deg: float = 0.0,
 ) -> tuple[Scene, list[Shot], list[str]]:
     """Render and save a synthetic shoot. Returns (scene, shots, file paths).
 
     With ``drift_m`` > 0 the camera moves between shots (see :func:`plan_shots`), the ground is a
     plane ``altitude_m`` below, and each frame's XMP altitude carries the vertical drift plus
-    barometer noise, as a real drone's would.
+    barometer noise, as a real drone's would. ``cloud_drift_deg`` moves the clouds steadily
+    across the sky during the shoot, by that many degrees from the first frame to the last.
     """
     os.makedirs(out_dir, exist_ok=True)
     scene = Scene(seed=seed)
@@ -321,7 +331,10 @@ def write_shoot(
     for i, shot in enumerate(shots):
         # each frame gets its own exposure, recorded in EXIF like a camera on auto exposure
         c = shot.offset_m / altitude_m if drift_m > 0 else None
-        img = render_view(scene, shot.R_true, width, height, hfov_deg, gain=2**shot.exposure_stops, center=c)
+        shift = math.radians(cloud_drift_deg) * (i / max(1, len(shots) - 1) - 0.5)
+        img = render_view(
+            scene, shot.R_true, width, height, hfov_deg, gain=2**shot.exposure_stops, center=c, cloud_shift=shift
+        )
         alt = altitude_m + float(shot.offset_m[2]) + float(baro[i])
         data = encode_jpeg(img, 95, xmp=_xmp(shot, alt), exif=_exif(i, shot.exposure_stops, width, height, hfov_deg))
         p = os.path.join(out_dir, f"SYN_{i + 1:04d}.JPG")

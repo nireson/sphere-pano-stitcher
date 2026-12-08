@@ -56,6 +56,7 @@ class Warped:
     clip: np.ndarray | None = None  # how blown-out the source was (0 good .. 1 bad)
     under: np.ndarray | None = None  # how crushed the source shadows were (0 good .. 1 bad)
     ylin: np.ndarray | None = None  # source luminance in linear light, before compensation
+    edge: np.ndarray | None = None  # distance to the nearest photo edge, 0 at the edge .. 1 at the centre
 
 
 def warp_photo(
@@ -71,6 +72,7 @@ def warp_photo(
     interp: int = cv2.INTER_CUBIC,
     want_extras: bool = False,
     edge_margin_px: float = 1.5,
+    want_edge: bool = False,
 ) -> Warped:
     """Resample photo k (``src_u8`` may be a reduced copy) into ``box`` of a W x H equirect.
 
@@ -98,6 +100,9 @@ def warp_photo(
     lin *= ph.devignette_map(U, V)[..., None] * ph.scale_for(k)[None, None, :]
     lin[~valid] = 0
     wp = Warped(k, x0, y0, w, h, full, lin, valid)
+    if want_edge:  # feather weight for the naive blend used in comparisons
+        d = np.minimum(np.minimum(U, al.width - 1 - U), np.minimum(V, al.height - 1 - V))
+        wp.edge = np.where(valid, np.clip(d / (0.5 * min(al.width, al.height)), 0, 1), 0).astype(np.float32)
     if want_extras:
         r = np.sqrt(((U - al.cx) / (al.width / 2)) ** 2 + ((V - al.cy) / (al.height / 2)) ** 2) / math.sqrt(2)
         wp.radius = r.astype(np.float32)
