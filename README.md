@@ -157,7 +157,7 @@ I'm Nelson Ireson. I can adapt it to another drone brand's metadata, brand the v
 for embedding on your site, or set up batch processing of a card full of flights for a survey or
 real-estate team. [docs/adapt.md](docs/adapt.md) covers the metadata a team's cards need, privacy
 defaults and a ready-to-copy embed snippet. My consultancy,
-[Tidemill](https://tidemillworks.com), takes on this kind of work; I'm also on GitHub as
+[Tidemill](https://tidemillworks.com), takes on this kind of work, and you can also hire me on [Upwork](https://www.upwork.com/freelancers/~013b6b47ed435118a5). I'm on GitHub as
 [@nireson](https://github.com/nireson).
 
 ## License
