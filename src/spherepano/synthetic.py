@@ -363,19 +363,21 @@ class RotationAccuracy:
     prior_median_deg: float  # the same measure for the raw gimbal angles, for comparison
 
 
+def gauge_fixed_errors(rots: list[FloatArray], shots: list[Shot]) -> tuple[FloatArray, FloatArray]:
+    """(global rotation G, per-photo error in degrees) of ``rots`` against the true poses, up to one global rotation."""
+    offsets = np.array([so3_log(R @ s.R_true.T) for R, s in zip(rots, shots, strict=True)])
+    G = so3_exp(np.median(offsets, axis=0))
+    for _ in range(3):  # refine: mean offset of the photos after removing G (robust start)
+        G = so3_exp(np.mean([so3_log(R @ s.R_true.T @ G.T) for R, s in zip(rots, shots, strict=True)], 0)) @ G
+    errs = np.array([angle_between(G @ s.R_true, R) for R, s in zip(rots, shots, strict=True)])
+    return G, np.degrees(errs)
+
+
 def rotation_accuracy(solved: list[FloatArray], level: FloatArray, shots: list[Shot]) -> RotationAccuracy:
     """Compare solved camera rotations with the ground truth, up to one global rotation."""
 
-    def errors(rots: list[FloatArray]) -> tuple[FloatArray, FloatArray]:
-        offsets = np.array([so3_log(R @ s.R_true.T) for R, s in zip(rots, shots, strict=True)])
-        G = so3_exp(np.median(offsets, axis=0))
-        for _ in range(3):  # refine: mean offset of the photos after removing G (robust start)
-            G = so3_exp(np.mean([so3_log(R @ s.R_true.T @ G.T) for R, s in zip(rots, shots, strict=True)], 0)) @ G
-        errs = np.array([angle_between(G @ s.R_true, R) for R, s in zip(rots, shots, strict=True)])
-        return G, np.degrees(errs)
-
     leveled = [np.asarray(level) @ R for R in solved]
-    G, errs = errors(leveled)
-    _, prior = errors([rot_from_ypr(s.yaw, s.pitch, s.roll) for s in shots])
+    G, errs = gauge_fixed_errors(leveled, shots)
+    _, prior = gauge_fixed_errors([rot_from_ypr(s.yaw, s.pitch, s.roll) for s in shots], shots)
     offset = math.degrees(float(np.linalg.norm(so3_log(G))))
     return RotationAccuracy(offset, G, float(np.median(errs)), float(errs.max()), float(np.median(prior)))

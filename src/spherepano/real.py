@@ -118,6 +118,11 @@ def per_photo(
     L = np.asarray(al.level)
     per_img = al.stats.get("per_image") or [None] * len(res["photos"])
     rows = []
+    # the gimbal error is measured the same way as the solved one: up to one global rotation
+    _, prior_deg = synthetic.gauge_fixed_errors(
+        [rot_from_ypr(by_name[n].yaw, by_name[n].pitch, by_name[n].roll) for n in res["photos"]],
+        [by_name[n] for n in res["photos"]],  # type: ignore[misc]
+    )
     for k, name in enumerate(res["photos"]):
         s = by_name[name]
         img = cv2.imread(os.path.join(photos_dir, name))
@@ -127,9 +132,7 @@ def per_photo(
                 "gimbal_pitch_deg": s.pitch,
                 "gimbal_yaw_deg": s.yaw,
                 "matches": None if per_img[k] is None else int(per_img[k]),
-                "gimbal_error_deg": round(
-                    math.degrees(angle_between(rot_from_ypr(s.yaw, s.pitch, s.roll), s.R_true)), 3
-                ),
+                "gimbal_error_deg": round(float(prior_deg[k]), 3),
                 "orientation_error_deg": round(math.degrees(angle_between(frame @ s.R_true, L @ al.rotations[k])), 4),
                 "above_horizon_fraction": round(derive.above_horizon_fraction(s, st), 3),
                 "low_texture_fraction": round(derive.low_texture_fraction(img), 3),

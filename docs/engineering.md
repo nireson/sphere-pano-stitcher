@@ -67,7 +67,7 @@ tests/            geometry, bundle adjustment, round trip, end to end, drift, re
 
 ## Tests
 
-`uv run pytest` runs 87 tests. CI runs ruff, the tests and the synthetic demo on Ubuntu, plus a
+`uv run pytest` runs 91 tests. CI runs ruff, the tests and the synthetic demo on Ubuntu, plus a
 second job that fetches the Eyrieux source (hash-checked, cached) and runs the real-material path
 at low resolution. I run the same checks on macOS locally.
 

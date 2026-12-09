@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>360 viewer</title>
+<link rel="icon" href="data:,">
+<style>
+  [hidden] { display: none !important; }
+  :root { --text: #eef0f3; --muted: #aeb5c0; --accent: #f2a33a; --glass: rgba(16, 18, 24, .64); }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; color: var(--text);
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; cursor: grab; }
+  canvas.drag { cursor: grabbing; }
+  .glass { background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, .08); border-radius: 12px; }
+  #title { position: fixed; left: 14px; top: 14px; padding: 8px 12px; max-width: 60vw;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #title span { color: var(--muted); margin-left: 8px; }
+  /* left/right 0 + auto margins (not left: 50% + translate) so the bar may use the full width before wrapping */
+  #ctrls { position: fixed; left: 0; right: 0; margin: 0 auto; width: fit-content; max-width: calc(100vw - 24px);
+    bottom: calc(16px + env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; justify-content: center;
+    gap: 4px; padding: 5px; box-sizing: border-box; }
+  #ctrls button, #ctrls label { appearance: none; border: 0; background: transparent; color: var(--text); font: inherit;
+    padding: 8px 12px; border-radius: 8px; cursor: pointer; white-space: nowrap; }
+  #ctrls button:hover, #ctrls label:hover { background: rgba(255, 255, 255, .1); }
+  #ctrls button[aria-pressed="true"] { background: rgba(242, 163, 58, .22); color: #ffd59a; }
+  #ctrls button:focus-visible, #ctrls label:focus-within { outline: 2px solid var(--accent); outline-offset: 1px; }
+  kbd { font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--text); padding: 2px 5px;
+    border: 1px solid rgba(255, 255, 255, .22); border-bottom-width: 2px; border-radius: 4px; margin: 0 2px; }
+  #ctrls input { display: none; }
+  #help { position: fixed; left: 50%; transform: translateX(-50%); bottom: 72px; color: var(--muted);
+    padding: 7px 11px; font-size: 12px; white-space: nowrap; pointer-events: none; transition: opacity .6s; }
+  #ctrls button:disabled { opacity: .38; cursor: default; background: transparent; }
+  #empty { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center;
+    color: var(--muted); padding: 0 24px 80px; background-color: #0d1117;
+    /* a faint latitude/longitude grid, the shape of what goes here */
+    background-image: linear-gradient(rgba(255, 255, 255, .035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, .035) 1px, transparent 1px);
+    background-size: calc(100vw / 24) calc(100vh / 12); background-position: -1px -1px; }
+  #card { border: 2px dashed rgba(255, 255, 255, .22); border-radius: 18px; padding: 36px 40px; max-width: 420px;
+    transition: border-color .2s, color .2s; }
+  #card b { color: var(--text); display: block; font-size: 19px; margin-bottom: 8px; }
+  #card p { margin: 0 0 20px; }
+  #card .open { display: inline-block; background: var(--accent); color: #1b1305; font-weight: 600; padding: 10px 18px;
+    border-radius: 10px; cursor: pointer; }
+  #card .open:focus-within { outline: 2px solid #fff; outline-offset: 2px; }
+  #card .open input { display: none; }
+  #empty.error #card { border-color: rgba(242, 110, 80, .5); }
+  #empty.error #card b { color: #ffb4a3; }
+  body.dragover #card { border-color: var(--accent); color: var(--accent); }
+  #touch { display: none; }
+  @media (max-width: 700px) { #help { display: none; } #ctrls button, #ctrls label { padding: 8px 9px; } }
+  @media (max-width: 480px) {
+    #dims { display: none; } #title { max-width: calc(100vw - 28px); }
+    /* 6 columns: three controls of two columns on the first row, two of three on the second */
+    #ctrls { display: grid; grid-template-columns: repeat(6, 1fr); width: calc(100vw - 24px); }
+    #ctrls button, #ctrls label { text-align: center; padding: 9px 4px; grid-column: span 2; }
+    #ctrls #b-reset, #ctrls #b-full { grid-column: span 3; }
+  }
+  @media (pointer: coarse) {
+    #touch { display: block; position: fixed; left: 50%; transform: translateX(-50%); top: 64px; color: var(--muted);
+      padding: 7px 12px; font-size: 13px; white-space: nowrap; pointer-events: none; transition: opacity .6s; }
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="title" class="glass" hidden><b id="name"></b><span id="dims"></span></div>
+<div id="empty"><div id="card"><b id="e-head">360 viewer</b><p id="e-text">Drop an equirectangular (2:1) JPEG anywhere on
+  this page, or open one from your computer.</p><label class="open">Open a panorama…<input id="file2" type="file" accept="image/jpeg,image/*"></label></div></div>
+<div id="ctrls" class="glass">
+  <label title="Open a panorama">Open…<input id="file" type="file" accept="image/*"></label>
+  <button id="b-planet" aria-pressed="false" title="Little planet (P)" disabled>Little planet</button>
+  <button id="b-rotate" aria-pressed="false" title="Auto-rotate (R)" disabled>Auto-rotate</button>
+  <button id="b-reset" title="Reset view (0)" disabled>Reset</button>
+  <button id="b-full" title="Full screen (F)" disabled>Full screen</button>
+</div>
+<div id="touch" class="glass" hidden>Drag to look · pinch to zoom</div>
+<div id="help" class="glass" hidden>Drag to look around · scroll or pinch to zoom · <kbd>P</kbd> little planet · <kbd>R</kbd> rotate · <kbd>F</kbd> full screen</div>
+<script src="panos.js"></script>
+<script>
+/* Dependency-free WebGL 2 viewer for equirectangular panoramas.
+ *
+ * One full-screen triangle; the fragment shader casts a ray per pixel and samples the panorama.
+ * The projection blends continuously from rectilinear (k = 0) to stereographic (k = 1, the
+ * "little planet"): a general perspective projection with the eye at distance k behind the
+ * sphere centre. Animating k, pitch and field of view together gives the classic swoop.
+ */
+(() => {
+  'use strict';
+  const $ = (s) => document.querySelector(s);
+  const DEG = Math.PI / 180;
+  const canvas = $('#c');
+  const gl = canvas.getContext('webgl2', { antialias: false, alpha: false });
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const scripted = new URLSearchParams(location.search).has('script');
+  if (!gl) { $('#empty').innerHTML = '<div><b>WebGL 2 is not available</b>This viewer needs a browser with WebGL 2.</div>'; return; }
+
+  const VS = `#version 300 es
+  void main() { vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+  const FS = `#version 300 es
+  precision highp float;
+  uniform sampler2D pano;
+  uniform vec2 res; uniform float yaw, pitch, f, k;
+  out vec4 o;
+  const float PI = 3.14159265358979;
+  void main() {
+    vec2 q = (gl_FragCoord.xy - 0.5 * res) / f;
+    // ray through q for an eye at (0, 0, -k) looking at the unit sphere (k = 0 pinhole, 1 stereographic)
+    float a = dot(q, q) + (1.0 + k) * (1.0 + k);
+    float b = k * (1.0 + k);
+    float t = (b + sqrt(max(b * b - a * (k * k - 1.0), 0.0))) / a;
+    vec3 d = vec3(t * q.x, t * q.y, -k + t * (1.0 + k));
+    float cp = cos(pitch), sp = sin(pitch);
+    d = vec3(d.x, d.y * cp + d.z * sp, -d.y * sp + d.z * cp);
+    float cy = cos(yaw), sy = sin(yaw);
+    d = vec3(d.x * cy + d.z * sy, d.y, -d.x * sy + d.z * cy);
+    float lon = atan(d.x, d.z), lat = asin(clamp(d.y, -1.0, 1.0));
+    vec2 uv = vec2(lon / (2.0 * PI) + 0.5, 0.5 - lat / PI);
+    vec2 dx = dFdx(uv), dy = dFdy(uv);
+    dx.x -= floor(dx.x + 0.5); dy.x -= floor(dy.x + 0.5);   // no mip seam at the +-180 degree join
+    o = vec4(textureGrad(pano, uv, dx, dy).rgb, 1.0);
+  }`;
+  function compile(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+  gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+  gl.linkProgram(prog);
+  const U = {};
+  for (const n of ['pano', 'res', 'yaw', 'pitch', 'f', 'k']) U[n] = gl.getUniformLocation(prog, n);
+
+  const tex = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+  if (aniso) gl.texParameterf(gl.TEXTURE_2D, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+
+  // ------------------------------------------------------------------------------- view state
+  const START = { yaw: 0, pitch: -8 * DEG, fov: innerHeight > innerWidth * 1.15 ? 108 : 95 };
+  const V = { yaw: START.yaw, pitch: START.pitch, fov: START.fov, k: 0, rotate: false, vyaw: 0, vpitch: 0 };
+  const FOV = { normal: [15, 120], planet: [90, 300] };
+  let anim = null, dirty = true, ready = false, dragging = false;
+
+  const maxFovFor = (k) => Math.min(FOV.planet[1], 2 * Math.acos(-Math.min(k, 0.999)) / DEG * 0.94);
+  const clampPitch = (p) => Math.max(-89.9 * DEG, Math.min(89.9 * DEG, p));
+  function clampFov() {
+    const lo = FOV.normal[0] + (FOV.planet[0] - FOV.normal[0]) * V.k;
+    const hi = Math.min(FOV.normal[1] + (FOV.planet[1] - FOV.normal[1]) * V.k, maxFovFor(V.k));
+    V.fov = Math.max(lo, Math.min(hi, V.fov));
+  }
+  // focal length (px) so that the vertical field of view is V.fov for the current projection
+  function focal(h) {
+    const th = Math.min(V.fov * DEG / 2, Math.acos(-Math.min(V.k, 0.999)) * 0.97);
+    return (h / 2) / (Math.sin(th) * (1 + V.k) / (Math.cos(th) + V.k));
+  }
+  function draw() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    const w = Math.round(innerWidth * dpr), h = Math.round(innerHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    gl.viewport(0, 0, w, h);
+    gl.useProgram(prog);
+    gl.uniform1i(U.pano, 0);
+    gl.uniform2f(U.res, w, h);
+    gl.uniform1f(U.yaw, V.yaw);
+    gl.uniform1f(U.pitch, V.pitch);
+    gl.uniform1f(U.f, focal(h));
+    gl.uniform1f(U.k, V.k);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+  function animateTo(to, ms) { anim = { from: { yaw: V.yaw, pitch: V.pitch, fov: V.fov, k: V.k }, to, t0: performance.now(), ms }; }
+
+  let last = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
+    if (anim) {
+      const x = Math.min(1, (now - anim.t0) / anim.ms), e = ease(x);
+      for (const key of ['yaw', 'pitch', 'fov', 'k']) V[key] = anim.from[key] + (anim.to[key] - anim.from[key]) * e;
+      V.fov = Math.min(V.fov, maxFovFor(V.k));
+      dirty = true;
+      if (x >= 1) anim = null;
+    }
+    if (!dragging && (Math.abs(V.vyaw) > 1e-4 || Math.abs(V.vpitch) > 1e-4)) {   // fling inertia
+      V.yaw += V.vyaw * dt;
+      V.pitch = clampPitch(V.pitch + V.vpitch * dt);
+      const d = Math.exp(-dt * 4);
+      V.vyaw *= d; V.vpitch *= d;
+      dirty = true;
+    }
+    if (V.rotate && !dragging && !anim) { V.yaw += 0.08 * dt; dirty = true; }
+    if (ready && dirty) { draw(); dirty = false; }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  // ------------------------------------------------------------------------------- interaction
+  const pointers = new Map();
+  let moves = [], pinch0 = null;
+  function touched() { anim = null; setRotate(false); $('#help').style.opacity = 0; }
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    touched();
+    V.vyaw = V.vpitch = 0;
+    if (pointers.size === 1) { dragging = true; moves = []; canvas.classList.add('drag'); }
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()];
+      pinch0 = { d: Math.hypot(a[0] - b[0], a[1] - b[1]), fov: V.fov };
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!pointers.has(e.pointerId)) return;
+    const prev = pointers.get(e.pointerId);
+    pointers.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pointers.size === 2 && pinch0) {
+      const [a, b] = [...pointers.values()];
+      V.fov = pinch0.fov * pinch0.d / Math.max(10, Math.hypot(a[0] - b[0], a[1] - b[1]));
+      clampFov(); dirty = true; return;
+    }
+    const k = Math.min(V.fov, 120) * DEG / innerHeight * (V.k > 0.5 ? 0.6 : 1);
+    const dx = e.clientX - prev[0], dy = e.clientY - prev[1];
+    V.yaw -= dx * k;
+    V.pitch = clampPitch(V.pitch + dy * k);
+    moves.push([performance.now(), -dx * k, dy * k]);
+    if (moves.length > 6) moves.shift();
+    dirty = true;
+  });
+  function endPointer(e) {
+    pointers.delete(e.pointerId);
+    if (pointers.size < 2) pinch0 = null;
+    if (pointers.size > 0 || !dragging) return;
+    dragging = false;
+    canvas.classList.remove('drag');
+    const now = performance.now(), recent = moves.filter((m) => now - m[0] < 90);
+    if (recent.length > 1) {
+      const span = Math.max(16, now - recent[0][0]) / 1000;
+      V.vyaw = recent.reduce((s, m) => s + m[1], 0) / span;
+      V.vpitch = recent.reduce((s, m) => s + m[2], 0) / span;
+    }
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    touched();
+    V.fov *= Math.exp(e.deltaY * (e.ctrlKey ? 0.01 : 0.0015));
+    clampFov(); dirty = true;
+  }, { passive: false });
+  addEventListener('resize', () => { dirty = true; });
+  addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    $('#help').style.opacity = 0;
+    const step = Math.min(V.fov, 120) * DEG * 0.08;
+    if (e.key === 'ArrowLeft') V.yaw -= step;
+    else if (e.key === 'ArrowRight') V.yaw += step;
+    else if (e.key === 'ArrowUp') V.pitch = clampPitch(V.pitch + step);
+    else if (e.key === 'ArrowDown') V.pitch = clampPitch(V.pitch - step);
+    else if (e.key === '+' || e.key === '=') { V.fov /= 1.15; clampFov(); }
+    else if (e.key === '-' || e.key === '_') { V.fov *= 1.15; clampFov(); }
+    else if (e.key === 'p' || e.key === 'P') togglePlanet();
+    else if (e.key === 'r' || e.key === 'R') setRotate(!V.rotate);
+    else if ((e.key === 'f' || e.key === 'F') && canFull) toggleFull();
+    else if (e.key === '0') reset();
+    else return;
+    dirty = true;
+  });
+  function togglePlanet() {
+    const toPlanet = V.k < 0.5;
+    animateTo(toPlanet ? { yaw: V.yaw, pitch: -89.9 * DEG, fov: 270, k: 1 }
+      : { yaw: V.yaw, pitch: START.pitch, fov: START.fov, k: 0 }, reduceMotion ? 1 : 1400);
+    $('#b-planet').setAttribute('aria-pressed', String(toPlanet));
+  }
+  function setRotate(on) { V.rotate = on; $('#b-rotate').setAttribute('aria-pressed', String(on)); }
+  const canFull = !!document.documentElement.requestFullscreen;
+  if (!canFull) $('#b-full').hidden = true;   // e.g. iPhone Safari
+  function toggleFull() {
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen();
+  }
+  function reset() {
+    animateTo({ yaw: START.yaw, pitch: START.pitch, fov: START.fov, k: 0 }, reduceMotion ? 1 : 700);
+    $('#b-planet').setAttribute('aria-pressed', 'false');
+  }
+  $('#b-planet').onclick = togglePlanet;
+  $('#b-rotate').onclick = () => setRotate(!V.rotate);
+  $('#b-reset').onclick = reset;
+  $('#b-full').onclick = toggleFull;
+
+  // ------------------------------------------------------------------------------- loading
+  async function show(source, name) {
+    const bmp = await createImageBitmap(source);
+    const max = gl.getParameter(gl.MAX_TEXTURE_SIZE);
+    let img = bmp;
+    if (bmp.width > max) {   // larger than the GPU allows: downscale (this viewer does not tile)
+      const c = new OffscreenCanvas(max, Math.round(max * bmp.height / bmp.width));
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      img = c;
+    }
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, img);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    $('#empty').hidden = true;
+    $('#title').hidden = scripted;
+    for (const b of document.querySelectorAll('#ctrls button')) b.disabled = false;
+    if (!scripted && !helpShown) {
+      helpShown = true;
+      $('#help').hidden = false; $('#touch').hidden = false;
+      setTimeout(() => { $('#help').style.opacity = 0; }, 6000);
+      setTimeout(() => { $('#touch').style.opacity = 0; }, 4000);
+    }
+    $('#name').textContent = name;
+    $('#dims').textContent = `${bmp.width.toLocaleString()} × ${bmp.height.toLocaleString()}`;
+    document.title = name + ' · 360';
+    ready = true; dirty = true;
+    if (!reduceMotion && !scripted) setRotate(true);
+    document.body.dataset.ready = '1';
+  }
+  let helpShown = false;
+  function failed(head, text) {
+    $('#empty').hidden = false; $('#empty').classList.add('error');
+    $('#e-head').textContent = head; $('#e-text').textContent = text;
+  }
+  function open(f) { if (f) show(f, f.name).catch(() => failed('Could not open ' + f.name, 'The browser could not decode it as an image. Is it a JPEG?')); }
+  $('#file').addEventListener('change', (e) => open(e.target.files[0]));
+  $('#file2').addEventListener('change', (e) => open(e.target.files[0]));
+  addEventListener('dragover', (e) => { e.preventDefault(); document.body.classList.add('dragover'); });
+  addEventListener('dragleave', () => document.body.classList.remove('dragover'));
+  addEventListener('drop', (e) => {
+    e.preventDefault();
+    document.body.classList.remove('dragover');
+    open(e.dataTransfer.files[0]);
+  });
+  const src = new URLSearchParams(location.search).get('src');
+  if (src) {
+    const name = (window.PANO_TITLES && window.PANO_TITLES[src]) || decodeURIComponent(src.split('/').pop());
+    $('#e-head').textContent = 'Loading ' + name + '…'; $('#e-text').textContent = '';
+    fetch((window.PANOS && window.PANOS[src]) || src).then((r) => {
+      if (!r.ok) throw new Error(r.status === 404 ? 'File not found: ' + name : 'The server answered HTTP ' + r.status + '.');
+      return r.blob();
+    })
+      .then((b) => show(b, name).catch(() => { throw new Error(name + ' is not an image the browser can decode.'); }))
+      .catch((err) => failed('Could not load the panorama', err.message || String(err)));
+  }
+
+  // ?script: no auto-rotate and no help pill; window.panoView.set({yaw, pitch, fov, k}) (degrees)
+  // renders one exact frame. scripts/make_demo.py uses it to record the demo GIF frame by frame.
+  if (scripted) { $('#help').hidden = true; $('#ctrls').hidden = true; }
+  window.panoView = {
+    set(s) {
+      anim = null; setRotate(false); V.vyaw = V.vpitch = 0;
+      if (s.yaw !== undefined) V.yaw = s.yaw * DEG;
+      if (s.pitch !== undefined) V.pitch = clampPitch(s.pitch * DEG);
+      if (s.k !== undefined) V.k = s.k;
+      if (s.fov !== undefined) V.fov = Math.min(s.fov, maxFovFor(V.k));
+      if (ready) draw();
+      dirty = false;
+    },
+  };
+})();
+</script>
+</body>
+</html>

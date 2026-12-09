@@ -115,3 +115,23 @@ synthetic moving-cloud test.
   Across machines and OpenCV builds, expect the small differences that `--check` tolerates.
 - Memory: the 8192 px source is decoded once per scene (100 MB as 8-bit pixels). Peak memory of the
   stitch itself was not measured for this run.
+
+## More results on the real sets
+
+**Bundle adjustment** on a matched crop, against the source (mean error 38.5 vs. 4.3 levels):
+
+<img src="docs/eyrieux-alignment.jpg" width="800" alt="Eyrieux derived set: matched crops of the source, the gimbal-only stitch and the bundle-adjusted stitch, with error maps against the source">
+
+**Exposure banding**, fixed. Without compensation, 90 % of pixels are within 0.43 stops of the
+source, in photo-shaped tiles; with it, within 0.03 stops:
+
+<img src="docs/eyrieux-exposure.jpg" width="800" alt="Eyrieux derived set: the stitch without exposure compensation, its brightness error against the source in stops showing photo-shaped bands, and the full pipeline's near-zero error">
+
+**A bug the real data found.** Barrel distortion folds back about 74° off-axis, and the lens model
+still returned pixels past that point, pasting sky into the Lac Grand Desert scree. Fixed in
+`geometry.distortion_ok`, with a test; that scene went from 28.0 to 29.7 dB
+([before/after](docs/lac-grand-desert-fold.jpg)).
+
+Inliers between two real frames, 87 % under 1 px: [figure](real-matches.jpg). All 75 orientations
+(gimbal error is measured the same way as the solved error, up to one global rotation, so its median
+is 2.61° in every scene): [chart](real-orientation.svg).

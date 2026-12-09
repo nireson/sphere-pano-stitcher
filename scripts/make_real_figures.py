@@ -271,10 +271,11 @@ def orientation_svg(results: dict) -> str:
         ((ORANGE, "gimbal angles", np.median(prior)), (BLUE, "after bundle adjustment", np.median(solved)))
     ):
         xx = L + i * 230
+        med_txt = f"{med:.3g}" if med >= 1 else f"{med:.2g}"
         out.append(f'<circle cx="{xx + 5}" cy="40" r="5" fill="{c}"/>')
         out.append(
             f'<text x="{xx + 15}" y="44" font-size="12" fill="{INK}">{name} '
-            f'<tspan fill="{MUTED}">(median {med:.2g}°)</tspan></text>'
+            f'<tspan fill="{MUTED}">(median {med_txt}°)</tspan></text>'
         )
     out.append("</svg>")
     return "\n".join(out) + "\n"

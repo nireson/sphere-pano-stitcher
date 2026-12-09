@@ -151,7 +151,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": -180.0,
      "matches": 2997,
-     "gimbal_error_deg": 2.578,
+     "gimbal_error_deg": 3.227,
      "orientation_error_deg": 0.0118,
      "above_horizon_fraction": 0.667,
      "low_texture_fraction": 0.553
@@ -161,7 +161,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": -135.0,
      "matches": 2998,
-     "gimbal_error_deg": 1.705,
+     "gimbal_error_deg": 1.072,
      "orientation_error_deg": 0.012,
      "above_horizon_fraction": 0.648,
      "low_texture_fraction": 0.581
@@ -171,7 +171,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": -90.0,
      "matches": 2959,
-     "gimbal_error_deg": 3.905,
+     "gimbal_error_deg": 4.274,
      "orientation_error_deg": 0.0123,
      "above_horizon_fraction": 0.637,
      "low_texture_fraction": 0.566
@@ -181,7 +181,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": -45.0,
      "matches": 2352,
-     "gimbal_error_deg": 2.981,
+     "gimbal_error_deg": 3.154,
      "orientation_error_deg": 0.0133,
      "above_horizon_fraction": 0.662,
      "low_texture_fraction": 0.635
@@ -191,7 +191,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": 0.0,
      "matches": 2415,
-     "gimbal_error_deg": 3.61,
+     "gimbal_error_deg": 2.959,
      "orientation_error_deg": 0.0134,
      "above_horizon_fraction": 0.664,
      "low_texture_fraction": 0.702
@@ -201,7 +201,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": 45.0,
      "matches": 2506,
-     "gimbal_error_deg": 3.163,
+     "gimbal_error_deg": 3.809,
      "orientation_error_deg": 0.0108,
      "above_horizon_fraction": 0.667,
      "low_texture_fraction": 0.671
@@ -211,7 +211,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": 90.0,
      "matches": 2916,
-     "gimbal_error_deg": 3.434,
+     "gimbal_error_deg": 2.78,
      "orientation_error_deg": 0.012,
      "above_horizon_fraction": 0.661,
      "low_texture_fraction": 0.625
@@ -221,7 +221,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": 135.0,
      "matches": 2995,
-     "gimbal_error_deg": 3.893,
+     "gimbal_error_deg": 3.253,
      "orientation_error_deg": 0.0121,
      "above_horizon_fraction": 0.667,
      "low_texture_fraction": 0.537
@@ -231,7 +231,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": -180.0,
      "matches": 5325,
-     "gimbal_error_deg": 3.093,
+     "gimbal_error_deg": 2.423,
      "orientation_error_deg": 0.0136,
      "above_horizon_fraction": 0.056,
      "low_texture_fraction": 0.012
@@ -241,7 +241,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": -135.0,
      "matches": 4882,
-     "gimbal_error_deg": 4.119,
+     "gimbal_error_deg": 3.435,
      "orientation_error_deg": 0.0138,
      "above_horizon_fraction": 0.028,
      "low_texture_fraction": 0.013
@@ -251,7 +251,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": -90.0,
      "matches": 4394,
-     "gimbal_error_deg": 2.07,
+     "gimbal_error_deg": 1.857,
      "orientation_error_deg": 0.0138,
      "above_horizon_fraction": 0.111,
      "low_texture_fraction": 0.014
@@ -261,7 +261,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": -45.0,
      "matches": 5103,
-     "gimbal_error_deg": 1.465,
+     "gimbal_error_deg": 2.117,
      "orientation_error_deg": 0.0152,
      "above_horizon_fraction": 0.078,
      "low_texture_fraction": 0.079
@@ -271,7 +271,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": 0.0,
      "matches": 4560,
-     "gimbal_error_deg": 3.362,
+     "gimbal_error_deg": 3.971,
      "orientation_error_deg": 0.0161,
      "above_horizon_fraction": 0.088,
      "low_texture_fraction": 0.123
@@ -281,7 +281,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": 45.0,
      "matches": 4468,
-     "gimbal_error_deg": 2.726,
+     "gimbal_error_deg": 2.178,
      "orientation_error_deg": 0.0144,
      "above_horizon_fraction": 0.111,
      "low_texture_fraction": 0.176
@@ -291,7 +291,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": 90.0,
      "matches": 4677,
-     "gimbal_error_deg": 1.235,
+     "gimbal_error_deg": 0.576,
      "orientation_error_deg": 0.0144,
      "above_horizon_fraction": 0.083,
      "low_texture_fraction": 0.072
@@ -301,7 +301,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": 135.0,
      "matches": 5058,
-     "gimbal_error_deg": 0.618,
+     "gimbal_error_deg": 1.167,
      "orientation_error_deg": 0.0132,
      "above_horizon_fraction": 0.083,
      "low_texture_fraction": 0.019
@@ -311,7 +311,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": -157.5,
      "matches": 5751,
-     "gimbal_error_deg": 2.808,
+     "gimbal_error_deg": 3.321,
      "orientation_error_deg": 0.0172,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.065
@@ -321,7 +321,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": -112.5,
      "matches": 6459,
-     "gimbal_error_deg": 1.45,
+     "gimbal_error_deg": 1.844,
      "orientation_error_deg": 0.0175,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.065
@@ -331,7 +331,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": -67.5,
      "matches": 5639,
-     "gimbal_error_deg": 4.632,
+     "gimbal_error_deg": 4.005,
      "orientation_error_deg": 0.0186,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.095
@@ -341,7 +341,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": -22.5,
      "matches": 5694,
-     "gimbal_error_deg": 0.888,
+     "gimbal_error_deg": 1.561,
      "orientation_error_deg": 0.0188,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.073
@@ -351,7 +351,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": 22.5,
      "matches": 6180,
-     "gimbal_error_deg": 3.963,
+     "gimbal_error_deg": 3.461,
      "orientation_error_deg": 0.019,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.069
@@ -361,7 +361,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": 67.5,
      "matches": 5719,
-     "gimbal_error_deg": 2.067,
+     "gimbal_error_deg": 2.61,
      "orientation_error_deg": 0.0179,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.075
@@ -371,7 +371,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": 112.5,
      "matches": 6189,
-     "gimbal_error_deg": 1.928,
+     "gimbal_error_deg": 2.12,
      "orientation_error_deg": 0.0175,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.033
@@ -381,7 +381,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": 157.5,
      "matches": 5768,
-     "gimbal_error_deg": 3.016,
+     "gimbal_error_deg": 2.376,
      "orientation_error_deg": 0.0178,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.069
@@ -391,7 +391,7 @@
      "gimbal_pitch_deg": -90.0,
      "gimbal_yaw_deg": -180.0,
      "matches": 4788,
-     "gimbal_error_deg": 2.018,
+     "gimbal_error_deg": 1.852,
      "orientation_error_deg": 0.0203,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.097
@@ -624,7 +624,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": -180.0,
      "matches": 2769,
-     "gimbal_error_deg": 2.578,
+     "gimbal_error_deg": 3.227,
      "orientation_error_deg": 0.0126,
      "above_horizon_fraction": 0.667,
      "low_texture_fraction": 0.074
@@ -634,7 +634,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": -135.0,
      "matches": 2523,
-     "gimbal_error_deg": 1.705,
+     "gimbal_error_deg": 1.072,
      "orientation_error_deg": 0.0133,
      "above_horizon_fraction": 0.648,
      "low_texture_fraction": 0.129
@@ -644,7 +644,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": -90.0,
      "matches": 2533,
-     "gimbal_error_deg": 3.905,
+     "gimbal_error_deg": 4.274,
      "orientation_error_deg": 0.0122,
      "above_horizon_fraction": 0.637,
      "low_texture_fraction": 0.13
@@ -654,7 +654,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": -45.0,
      "matches": 2691,
-     "gimbal_error_deg": 2.981,
+     "gimbal_error_deg": 3.154,
      "orientation_error_deg": 0.0127,
      "above_horizon_fraction": 0.662,
      "low_texture_fraction": 0.162
@@ -664,7 +664,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": 0.0,
      "matches": 2769,
-     "gimbal_error_deg": 3.61,
+     "gimbal_error_deg": 2.959,
      "orientation_error_deg": 0.0133,
      "above_horizon_fraction": 0.664,
      "low_texture_fraction": 0.277
@@ -674,7 +674,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": 45.0,
      "matches": 2990,
-     "gimbal_error_deg": 3.163,
+     "gimbal_error_deg": 3.809,
      "orientation_error_deg": 0.0122,
      "above_horizon_fraction": 0.667,
      "low_texture_fraction": 0.2
@@ -684,7 +684,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": 90.0,
      "matches": 2999,
-     "gimbal_error_deg": 3.434,
+     "gimbal_error_deg": 2.78,
      "orientation_error_deg": 0.0127,
      "above_horizon_fraction": 0.661,
      "low_texture_fraction": 0.14
@@ -694,7 +694,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": 135.0,
      "matches": 2923,
-     "gimbal_error_deg": 3.893,
+     "gimbal_error_deg": 3.253,
      "orientation_error_deg": 0.0117,
      "above_horizon_fraction": 0.667,
      "low_texture_fraction": 0.109
@@ -704,7 +704,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": -180.0,
      "matches": 4758,
-     "gimbal_error_deg": 3.093,
+     "gimbal_error_deg": 2.423,
      "orientation_error_deg": 0.0136,
      "above_horizon_fraction": 0.056,
      "low_texture_fraction": 0.003
@@ -714,7 +714,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": -135.0,
      "matches": 4754,
-     "gimbal_error_deg": 4.119,
+     "gimbal_error_deg": 3.435,
      "orientation_error_deg": 0.0144,
      "above_horizon_fraction": 0.028,
      "low_texture_fraction": 0.004
@@ -724,7 +724,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": -90.0,
      "matches": 5042,
-     "gimbal_error_deg": 2.07,
+     "gimbal_error_deg": 1.857,
      "orientation_error_deg": 0.0147,
      "above_horizon_fraction": 0.111,
      "low_texture_fraction": 0.003
@@ -734,7 +734,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": -45.0,
      "matches": 5119,
-     "gimbal_error_deg": 1.465,
+     "gimbal_error_deg": 2.117,
      "orientation_error_deg": 0.0157,
      "above_horizon_fraction": 0.078,
      "low_texture_fraction": 0.003
@@ -744,7 +744,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": 0.0,
      "matches": 4956,
-     "gimbal_error_deg": 3.362,
+     "gimbal_error_deg": 3.971,
      "orientation_error_deg": 0.0155,
      "above_horizon_fraction": 0.088,
      "low_texture_fraction": 0.001
@@ -754,7 +754,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": 45.0,
      "matches": 5017,
-     "gimbal_error_deg": 2.726,
+     "gimbal_error_deg": 2.178,
      "orientation_error_deg": 0.0145,
      "above_horizon_fraction": 0.111,
      "low_texture_fraction": 0.002
@@ -764,7 +764,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": 90.0,
      "matches": 5290,
-     "gimbal_error_deg": 1.235,
+     "gimbal_error_deg": 0.576,
      "orientation_error_deg": 0.0145,
      "above_horizon_fraction": 0.083,
      "low_texture_fraction": 0.0
@@ -774,7 +774,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": 135.0,
      "matches": 5183,
-     "gimbal_error_deg": 0.618,
+     "gimbal_error_deg": 1.167,
      "orientation_error_deg": 0.0137,
      "above_horizon_fraction": 0.083,
      "low_texture_fraction": 0.005
@@ -784,7 +784,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": -157.5,
      "matches": 5818,
-     "gimbal_error_deg": 2.808,
+     "gimbal_error_deg": 3.321,
      "orientation_error_deg": 0.0176,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.017
@@ -794,7 +794,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": -112.5,
      "matches": 5374,
-     "gimbal_error_deg": 1.45,
+     "gimbal_error_deg": 1.844,
      "orientation_error_deg": 0.0173,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.018
@@ -804,7 +804,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": -67.5,
      "matches": 5600,
-     "gimbal_error_deg": 4.632,
+     "gimbal_error_deg": 4.005,
      "orientation_error_deg": 0.019,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.008
@@ -814,7 +814,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": -22.5,
      "matches": 5782,
-     "gimbal_error_deg": 0.888,
+     "gimbal_error_deg": 1.561,
      "orientation_error_deg": 0.0189,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.01
@@ -824,7 +824,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": 22.5,
      "matches": 6192,
-     "gimbal_error_deg": 3.963,
+     "gimbal_error_deg": 3.461,
      "orientation_error_deg": 0.0187,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.003
@@ -834,7 +834,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": 67.5,
      "matches": 5922,
-     "gimbal_error_deg": 2.067,
+     "gimbal_error_deg": 2.61,
      "orientation_error_deg": 0.018,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.002
@@ -844,7 +844,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": 112.5,
      "matches": 5928,
-     "gimbal_error_deg": 1.928,
+     "gimbal_error_deg": 2.12,
      "orientation_error_deg": 0.017,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.012
@@ -854,7 +854,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": 157.5,
      "matches": 5651,
-     "gimbal_error_deg": 3.016,
+     "gimbal_error_deg": 2.376,
      "orientation_error_deg": 0.0171,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.019
@@ -864,7 +864,7 @@
      "gimbal_pitch_deg": -90.0,
      "gimbal_yaw_deg": -180.0,
      "matches": 4797,
-     "gimbal_error_deg": 2.018,
+     "gimbal_error_deg": 1.852,
      "orientation_error_deg": 0.0199,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.005
@@ -1047,7 +1047,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": -180.0,
      "matches": 2838,
-     "gimbal_error_deg": 2.578,
+     "gimbal_error_deg": 3.227,
      "orientation_error_deg": 0.0119,
      "above_horizon_fraction": 0.667,
      "low_texture_fraction": 0.348
@@ -1057,7 +1057,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": -135.0,
      "matches": 2877,
-     "gimbal_error_deg": 1.705,
+     "gimbal_error_deg": 1.072,
      "orientation_error_deg": 0.0125,
      "above_horizon_fraction": 0.648,
      "low_texture_fraction": 0.321
@@ -1067,7 +1067,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": -90.0,
      "matches": 2799,
-     "gimbal_error_deg": 3.905,
+     "gimbal_error_deg": 4.274,
      "orientation_error_deg": 0.0132,
      "above_horizon_fraction": 0.637,
      "low_texture_fraction": 0.321
@@ -1077,7 +1077,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": -45.0,
      "matches": 2601,
-     "gimbal_error_deg": 2.981,
+     "gimbal_error_deg": 3.154,
      "orientation_error_deg": 0.0123,
      "above_horizon_fraction": 0.662,
      "low_texture_fraction": 0.487
@@ -1087,7 +1087,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": 0.0,
      "matches": 2319,
-     "gimbal_error_deg": 3.61,
+     "gimbal_error_deg": 2.959,
      "orientation_error_deg": 0.0117,
      "above_horizon_fraction": 0.664,
      "low_texture_fraction": 0.572
@@ -1097,7 +1097,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": 45.0,
      "matches": 2584,
-     "gimbal_error_deg": 3.163,
+     "gimbal_error_deg": 3.809,
      "orientation_error_deg": 0.0112,
      "above_horizon_fraction": 0.667,
      "low_texture_fraction": 0.506
@@ -1107,7 +1107,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": 90.0,
      "matches": 2610,
-     "gimbal_error_deg": 3.434,
+     "gimbal_error_deg": 2.78,
      "orientation_error_deg": 0.0112,
      "above_horizon_fraction": 0.661,
      "low_texture_fraction": 0.458
@@ -1117,7 +1117,7 @@
      "gimbal_pitch_deg": 10.0,
      "gimbal_yaw_deg": 135.0,
      "matches": 2712,
-     "gimbal_error_deg": 3.893,
+     "gimbal_error_deg": 3.253,
      "orientation_error_deg": 0.0109,
      "above_horizon_fraction": 0.667,
      "low_texture_fraction": 0.421
@@ -1127,7 +1127,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": -180.0,
      "matches": 5136,
-     "gimbal_error_deg": 3.093,
+     "gimbal_error_deg": 2.423,
      "orientation_error_deg": 0.0136,
      "above_horizon_fraction": 0.056,
      "low_texture_fraction": 0.001
@@ -1137,7 +1137,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": -135.0,
      "matches": 5369,
-     "gimbal_error_deg": 4.119,
+     "gimbal_error_deg": 3.435,
      "orientation_error_deg": 0.0137,
      "above_horizon_fraction": 0.028,
      "low_texture_fraction": 0.0
@@ -1147,7 +1147,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": -90.0,
      "matches": 4577,
-     "gimbal_error_deg": 2.07,
+     "gimbal_error_deg": 1.857,
      "orientation_error_deg": 0.0142,
      "above_horizon_fraction": 0.111,
      "low_texture_fraction": 0.0
@@ -1157,7 +1157,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": -45.0,
      "matches": 3923,
-     "gimbal_error_deg": 1.465,
+     "gimbal_error_deg": 2.117,
      "orientation_error_deg": 0.0153,
      "above_horizon_fraction": 0.078,
      "low_texture_fraction": 0.192
@@ -1167,7 +1167,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": 0.0,
      "matches": 3022,
-     "gimbal_error_deg": 3.362,
+     "gimbal_error_deg": 3.971,
      "orientation_error_deg": 0.0133,
      "above_horizon_fraction": 0.088,
      "low_texture_fraction": 0.281
@@ -1177,7 +1177,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": 45.0,
      "matches": 3981,
-     "gimbal_error_deg": 2.726,
+     "gimbal_error_deg": 2.178,
      "orientation_error_deg": 0.0127,
      "above_horizon_fraction": 0.111,
      "low_texture_fraction": 0.153
@@ -1187,7 +1187,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": 90.0,
      "matches": 4593,
-     "gimbal_error_deg": 1.235,
+     "gimbal_error_deg": 0.576,
      "orientation_error_deg": 0.0139,
      "above_horizon_fraction": 0.083,
      "low_texture_fraction": 0.009
@@ -1197,7 +1197,7 @@
      "gimbal_pitch_deg": -25.0,
      "gimbal_yaw_deg": 135.0,
      "matches": 4937,
-     "gimbal_error_deg": 0.618,
+     "gimbal_error_deg": 1.167,
      "orientation_error_deg": 0.0139,
      "above_horizon_fraction": 0.083,
      "low_texture_fraction": 0.001
@@ -1207,7 +1207,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": -157.5,
      "matches": 6400,
-     "gimbal_error_deg": 2.808,
+     "gimbal_error_deg": 3.321,
      "orientation_error_deg": 0.017,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.001
@@ -1217,7 +1217,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": -112.5,
      "matches": 6234,
-     "gimbal_error_deg": 1.45,
+     "gimbal_error_deg": 1.844,
      "orientation_error_deg": 0.0167,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.001
@@ -1227,7 +1227,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": -67.5,
      "matches": 5383,
-     "gimbal_error_deg": 4.632,
+     "gimbal_error_deg": 4.005,
      "orientation_error_deg": 0.0186,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.091
@@ -1237,7 +1237,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": -22.5,
      "matches": 4618,
-     "gimbal_error_deg": 0.888,
+     "gimbal_error_deg": 1.561,
      "orientation_error_deg": 0.0198,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.288
@@ -1247,7 +1247,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": 22.5,
      "matches": 4655,
-     "gimbal_error_deg": 3.963,
+     "gimbal_error_deg": 3.461,
      "orientation_error_deg": 0.0203,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.303
@@ -1257,7 +1257,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": 67.5,
      "matches": 5169,
-     "gimbal_error_deg": 2.067,
+     "gimbal_error_deg": 2.61,
      "orientation_error_deg": 0.0173,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.087
@@ -1267,7 +1267,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": 112.5,
      "matches": 6002,
-     "gimbal_error_deg": 1.928,
+     "gimbal_error_deg": 2.12,
      "orientation_error_deg": 0.0171,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.001
@@ -1277,7 +1277,7 @@
      "gimbal_pitch_deg": -60.0,
      "gimbal_yaw_deg": 157.5,
      "matches": 6228,
-     "gimbal_error_deg": 3.016,
+     "gimbal_error_deg": 2.376,
      "orientation_error_deg": 0.0167,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.0
@@ -1287,7 +1287,7 @@
      "gimbal_pitch_deg": -90.0,
      "gimbal_yaw_deg": -180.0,
      "matches": 4799,
-     "gimbal_error_deg": 2.018,
+     "gimbal_error_deg": 1.852,
      "orientation_error_deg": 0.0196,
      "above_horizon_fraction": 0.0,
      "low_texture_fraction": 0.001

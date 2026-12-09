@@ -15,6 +15,13 @@ multi-band blending. Below, it runs on real CC0 drone photography.
 from a CC0 drone sphere by Daanvr on Wikimedia Commons ([SOURCES.md](SOURCES.md)), not a raw drone
 capture (see below). [Phone width](docs/eyrieux-phone.jpg).*
 
+Live demo: [docs/demo/](docs/demo/) (will be published on GitHub Pages); it opens straight from disk too.
+
+<img src="docs/cli-stitch.png" width="800" alt="Terminal: sphere-pano derive, scan and stitch run on a 25-frame set cut from a CC0 drone sphere, with the stitch log showing features, matches, alignment, exposure, seams and blending">
+
+*A real run: `sphere-pano stitch` on a set cut from the CC0 Vallée de la Crotte sphere, 31 s on an
+Apple M4 Max. The synthetic demo prints a scored report: [terminal capture](docs/cli-demo-report.png).*
+
 [Real results](#results-on-real-photography) · [Quickstart](#quickstart) ·
 [How it works](#how-it-works) · [Where it breaks](#where-this-breaks) ·
 [Limitations](#other-limitations) · [Adapt it](docs/adapt.md) ·
@@ -29,24 +36,18 @@ line, a smeared zenith), so I built a pipeline that fixes them one at a time and
 
 ## Results on real photography
 
-I couldn't find a public-domain set of *raw* drone sphere frames. What exists are CC0 drone
-spheres that a DJI Mini 3 Pro already stitched. So `sphere-pano real` **cuts a drone-style shot set
-out of each stitched panorama**, stitches it with this pipeline and scores the result against the
-panorama it came from. The frames are real photography, **cut from a stitched panorama, not a raw
-drone capture**. Each set has 25 frames in DJI-style rings with these disturbances added, seeded:
-
-* gimbal error of 1° per axis and 2.5° of yaw (2.61° median in total);
-* ±0.5 stop per-shot exposure, ±1.5 % white balance, noise, clipping, JPEG q92;
-* a Mini 3 Pro-like lens: 24 mm equivalent, 4:3, barrel distortion, 0.3 stop vignetting.
+I couldn't find a public set of *raw* drone sphere frames, only CC0 drone spheres that a DJI Mini 3
+Pro already stitched. So `sphere-pano real` **cuts a 25-frame drone-style shot set out of each
+panorama**, stitches it with this pipeline and scores the result against the panorama it came
+from. The frames are real photography, **not a raw drone capture**. Seeded disturbances: gimbal
+error of 1° per axis and 2.5° of yaw (2.61° median), ±0.5 stop exposure, white balance, noise, and
+a Mini 3 Pro-like lens with barrel distortion and vignetting.
 
 <img src="docs/real-planets.jpg" width="800" alt="Little-planet renders of the three stitched derived sets: Eyrieux valley, Vallée de la Crotte under cumulus, and Lac Grand Desert with its glacial lake">
 
-*Little planets of the three stitches; each set was cut from the named CC0 sphere by Daanvr.
-Full panoramas: [Eyrieux](docs/eyrieux-360.jpg), [Crotte](docs/crotte-360.jpg),
+*Little planets of the three stitches (CC0 spheres by Daanvr). Full panoramas:
+[Eyrieux](docs/eyrieux-360.jpg), [Crotte](docs/crotte-360.jpg),
 [Lac Grand Desert](docs/lac-grand-desert-360.jpg).*
-
-PSNR and SSIM are measured only where a frame saw the scene, excluding the top 15° and bottom 20°
-that DJI's stitcher filled. Orientation error is against the true cut poses.
 
 | Scene | Gimbal angles only | Bundle adjusted | PSNR / SSIM (full pipeline) | No exposure compensation |
 |---|---|---|---|---|
@@ -54,33 +55,15 @@ that DJI's stitcher filled. Orientation error is against the true cut poses.
 | Vallée de la Crotte (forest, cumulus) | 2.61°, 17.2 dB | **0.015°** | **27.0 dB / 0.936** | 24.1 dB |
 | Lac Grand Desert (lake, scree) | 2.61°, 16.3 dB | **0.014°** | **29.7 dB / 0.943** | 24.8 dB |
 
-From [`docs/real-results.json`](docs/real-results.json), written by the `real` command in the
-quickstart (Apple M4 Max, about 14 minutes for all three scenes). **These scores are an upper
-bound**: the reference contains DJI's own seams, and the cut frames share one centre and one
-instant, so there is no parallax or motion. On these sets, nearest-centre seams score the same as
-graph cut, rotation-only bundle adjustment the same as the drift model, and a feather blend
-slightly higher than multi-band (33.7 / 27.5 / 30.6 dB). Those stages earn their place on the
-[synthetic scene](docs/synthetic-results.md), where things move and the drone drifts. OpenCV's
-`cv2.Stitcher` on the same frames leaves 17-20 % of its mosaic empty, with no wrap or zenith
-([figure](docs/eyrieux-opencv.jpg)).
-
-**Bundle adjustment** on a matched crop, against the source (mean error 38.5 vs. 4.3 levels):
-
-<img src="docs/eyrieux-alignment.jpg" width="800" alt="Eyrieux derived set: matched crops of the source, the gimbal-only stitch and the bundle-adjusted stitch, with error maps against the source">
-
-**Exposure banding**, fixed. Without compensation, 90 % of pixels are within 0.43 stops of the
-source, in photo-shaped tiles; with it, within 0.03 stops:
-
-<img src="docs/eyrieux-exposure.jpg" width="800" alt="Eyrieux derived set: the stitch without exposure compensation, its brightness error against the source in stops showing photo-shaped bands, and the full pipeline's near-zero error">
-
-**A bug the real data found.** Barrel distortion folds back about 74° off-axis, and the lens model
-still returned pixels past that point, pasting sky into the Lac Grand Desert scree. Fixed in
-`geometry.distortion_ok`, with a test; that scene went from 28.0 to 29.7 dB
-([before/after](docs/lac-grand-desert-fold.jpg)).
-
-Inliers between two real frames, 87 % under 1 px: [figure](docs/real-matches.jpg). All 75
-orientations: [chart](docs/real-orientation.svg). Generator, scoring and tolerances:
-[docs/derived-sets.md](docs/derived-sets.md).
+Orientation error is against the true cut poses; PSNR and SSIM are measured only where a frame saw
+the scene (not the top 15° or bottom 20° that DJI's stitcher filled). Numbers are from
+[`docs/real-results.json`](docs/real-results.json), written by the `real` command below.
+**These scores are an upper bound**: the reference contains DJI's own seams, and the cut frames
+share one centre and one instant, so there is no parallax or motion. On these sets graph-cut seams,
+the drift model and multi-band blending score no better than their simpler alternatives; they earn
+their place on the [synthetic scene](docs/synthetic-results.md), where things move and the drone
+drifts. More figures (bundle-adjustment crops, exposure banding, a lens-fold bug the real data
+found, inlier matches, all 75 orientations) are in [docs/derived-sets.md](docs/derived-sets.md).
 
 ## Quickstart
 
@@ -95,7 +78,7 @@ uv run sphere-pano demo           # synthetic shoot with known ground truth, abo
 ```
 
 Add `--check docs/real-results.json` to compare a fresh run with the committed numbers within
-the stored tolerance. CI runs the real path on one scene at half resolution, plus ruff, 87
+the stored tolerance. CI runs the real path on one scene at half resolution, plus ruff, 91
 tests and the demo. For your own photos: `uv run sphere-pano stitch /path/to/DCIM`
 ([guide](docs/your-own-photos.md)).
 
