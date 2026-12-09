@@ -102,7 +102,7 @@ pixel, sometimes inside the frame, so the warp painted content from the wrong di
 `geometry.cam_to_pixel` now keeps only solutions on the rising branch that reproduce the ray
 (`distortion_ok`, with a test). After the fix Lac Grand Desert scores 29.7 dB, and the other two
 scenes did not change. The synthetic scene has no lens distortion, so its numbers are untouched.
-`docs/lac-grand-desert-fold.jpg` shows a matched crop before and after.
+[A matched crop before and after](lac-grand-desert-fold.jpg).
 
 A consequence for the ablations: on a derived set, nearest-centre and graph-cut seams now score
 the same on all three scenes. The frames share one centre of projection and one instant, so a
@@ -120,17 +120,12 @@ synthetic moving-cloud test.
 
 **Bundle adjustment** on a matched crop, against the source (mean error 38.5 vs. 4.3 levels):
 
-<img src="docs/eyrieux-alignment.jpg" width="800" alt="Eyrieux derived set: matched crops of the source, the gimbal-only stitch and the bundle-adjusted stitch, with error maps against the source">
+<img src="eyrieux-alignment.jpg" width="800" alt="Eyrieux derived set: matched crops of the source, the gimbal-only stitch and the bundle-adjusted stitch, with error maps against the source">
 
 **Exposure banding**, fixed. Without compensation, 90 % of pixels are within 0.43 stops of the
 source, in photo-shaped tiles; with it, within 0.03 stops:
 
-<img src="docs/eyrieux-exposure.jpg" width="800" alt="Eyrieux derived set: the stitch without exposure compensation, its brightness error against the source in stops showing photo-shaped bands, and the full pipeline's near-zero error">
-
-**A bug the real data found.** Barrel distortion folds back about 74° off-axis, and the lens model
-still returned pixels past that point, pasting sky into the Lac Grand Desert scree. Fixed in
-`geometry.distortion_ok`, with a test; that scene went from 28.0 to 29.7 dB
-([before/after](docs/lac-grand-desert-fold.jpg)).
+<img src="eyrieux-exposure.jpg" width="800" alt="Eyrieux derived set: the stitch without exposure compensation, its brightness error against the source in stops showing photo-shaped bands, and the full pipeline's near-zero error">
 
 Inliers between two real frames, 87 % under 1 px: [figure](real-matches.jpg). All 75 orientations
 (gimbal error is measured the same way as the solved error, up to one global rotation, so its median

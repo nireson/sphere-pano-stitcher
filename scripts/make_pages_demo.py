@@ -111,12 +111,11 @@ def index_page() -> str:
 </head>
 <body>
 <main>
-  <h1>Two real drone photographs, stitched by this pipeline</h1>
+  <h1>Two real drone panoramas, re-stitched from frames cut out of them</h1>
   <p class="lede">Drag to look around, scroll or pinch to zoom, and try the little planet button. This is the
   viewer that <code>sphere-pano</code> writes next to every stitch, running from a single static page.</p>
 
-  <div class="frame"><iframe id="v" src="viewer.html?src={first}" title="360 viewer" allow="fullscreen"
-    allowfullscreen></iframe></div>
+  <div class="frame"><iframe id="v" src="viewer.html?src={first}" title="360 viewer" allow="fullscreen"></iframe></div>
   <div class="pick" role="group" aria-label="Choose a panorama">
 {buttons}
   </div>

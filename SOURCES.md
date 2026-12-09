@@ -64,6 +64,7 @@ flat-ground approximation. Details: [docs/derived-sets.md](docs/derived-sets.md)
 | `docs/real-matches.jpg`, `docs/real-limits.jpg` | `eyrieux`, `lac-grand-desert` | Derived frames with feature matches or inlier points drawn on them. |
 | `docs/eyrieux-alignment.jpg`, `docs/eyrieux-exposure.jpg`, `docs/eyrieux-parallax.jpg`, `docs/eyrieux-zenith.jpg`, `docs/lac-grand-desert-fold.jpg` | that scene | Crops of stitches and of the source panorama resampled into the stitch's frame, with error or brightness maps. |
 | `docs/eyrieux-opencv.jpg` | `eyrieux` | OpenCV's `cv2.Stitcher` output on the Eyrieux derived frames, next to this pipeline's stitch. |
+| `docs/demo/panos.js` | `eyrieux`, `crotte` | Two of this pipeline's stitches of the derived sets, re-compressed as base64 JPEGs for the static demo page (Eyrieux 3072 px wide, Crotte 2048 px). Written by `scripts/make_pages_demo.py`; no EXIF, GPS or comment metadata. |
 | `docs/real-orientation.svg` | all three | Chart drawn from `docs/real-results.json`; contains no image data. |
 
 All of the above are written by `scripts/make_real_demo.sh` (which runs `sphere-pano fetch`,

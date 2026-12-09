@@ -15,12 +15,12 @@ multi-band blending. Below, it runs on real CC0 drone photography.
 from a CC0 drone sphere by Daanvr on Wikimedia Commons ([SOURCES.md](SOURCES.md)), not a raw drone
 capture (see below). [Phone width](docs/eyrieux-phone.jpg).*
 
-Live demo: [docs/demo/](docs/demo/) (will be published on GitHub Pages); it opens straight from disk too.
+Live demo: open `docs/demo/index.html` in a browser; it is one static page and needs no server.
 
 <img src="docs/cli-stitch.png" width="800" alt="Terminal: sphere-pano derive, scan and stitch run on a 25-frame set cut from a CC0 drone sphere, with the stitch log showing features, matches, alignment, exposure, seams and blending">
 
 *A real run: `sphere-pano stitch` on a set cut from the CC0 Vallée de la Crotte sphere, 31 s on an
-Apple M4 Max. The synthetic demo prints a scored report: [terminal capture](docs/cli-demo-report.png).*
+Apple M4 Max. The synthetic demo (`sphere-pano demo -o demo-out`) prints a scored report: [terminal capture](docs/cli-demo-report.png).*
 
 [Real results](#results-on-real-photography) · [Quickstart](#quickstart) ·
 [How it works](#how-it-works) · [Where it breaks](#where-this-breaks) ·
