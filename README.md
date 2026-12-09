@@ -15,7 +15,7 @@ multi-band blending. Below, it runs on real CC0 drone photography.
 from a CC0 drone sphere by Daanvr on Wikimedia Commons ([SOURCES.md](SOURCES.md)), not a raw drone
 capture (see below). [Phone width](docs/eyrieux-phone.jpg).*
 
-Live demo: open `docs/demo/index.html` in a browser; it is one static page and needs no server.
+**Live demo: [the 360° viewer](https://nireson.github.io/sphere-pano-stitcher/demo/)**. It is one static page and needs no server.
 
 <img src="docs/cli-stitch.png" width="800" alt="Terminal: sphere-pano derive, scan and stitch run on a 25-frame set cut from a CC0 drone sphere, with the stitch log showing features, matches, alignment, exposure, seams and blending">
 
