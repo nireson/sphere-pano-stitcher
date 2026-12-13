@@ -14,12 +14,15 @@ real-output/
 output/
 stitched/
 
-# Source panoramas downloaded by `sphere-pano fetch` (7.5-10 MB each; re-fetch, don't commit)
-materials/
+# Source panoramas downloaded by `sphere-pano fetch` (7.5-10 MB each; re-fetch, don't commit).
+# The one committed exception is the downscaled, GPS-stripped sample set of my own capture.
+materials/*
+!materials/dji-air3s-sphere/
 
-# Never commit your own drone photos: they carry GPS coordinates in EXIF/XMP.
-# Tracked images are the figures in docs/ (synthetic, or derived from the CC0 panoramas listed in
-# SOURCES.md, with no GPS or source metadata) and the small CC0 test fixture in tests/data/.
+# Never commit your own drone photos as shot: they carry GPS coordinates in EXIF/XMP.
+# Tracked images are the figures in docs/ (no GPS or source metadata), the small CC0 test fixture in
+# tests/data/, and materials/dji-air3s-sphere/, written by scripts/make_sample_set.py, which copies
+# only an allowlist of tags and refuses to finish if any GPS, latitude or longitude tag survives.
 *.jpg
 *.jpeg
 *.JPG
@@ -29,6 +32,8 @@ materials/
 *.png
 !docs/*.jpg
 !tests/data/*.jpg
+!docs/demo/*.jpg
+!materials/dji-air3s-sphere/*.jpg
 !docs/*.gif
 !docs/*.png
 

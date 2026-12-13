@@ -25,6 +25,12 @@ jobs:
         run: uv run pytest
       - name: Demo (synthetic end-to-end run)
         run: uv run sphere-pano demo --out demo-output --width 1024 --photo-width 400
+      - name: Stitch the committed real capture (33 frames, 1024 x 768, GPS removed)
+        run: |
+          uv run sphere-pano stitch materials/dji-air3s-sphere -o sample-output --width 2048 --no-planet
+          python3 -c "import glob, json; r = json.load(open(glob.glob('sample-output/*_report.json')[0])); \
+          s = r['alignment']['stats']; print('median', s['median_px'], 'px'); \
+          assert r['result']['width'] == 2048 and s['median_px'] < 1.0"
 
   real-material:
     # The real-photo path at low resolution: fetch one CC0 drone sphere from Wikimedia Commons

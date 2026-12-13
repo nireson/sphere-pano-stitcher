@@ -145,3 +145,33 @@ def test_missing_upper_photos_fade_without_a_hard_edge() -> None:
     # no hard horizontal edge anywhere in the missing sector: row-to-row steps stay small
     sector = lum[(lat > 3) & (lat < 60), 10:250]  # the clouds themselves end at 2 deg
     assert np.abs(np.diff(sector, axis=0)).max() < 0.25  # the cap rim used to cut the clouds: 0.43
+
+
+def _overcast_with_glow(H: int = 256, W: int = 512) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """An even cloud deck that brightens steeply towards a low sun on one side (a broad glow,
+    not a cloud wedge), photographed up to 74 deg of elevation."""
+    lat = 90 - (np.arange(H) + 0.5) / H * 180
+    lon = (np.arange(W) + 0.5) / W * 360
+    glow = np.exp(-0.5 * ((lon - 300) / 40) ** 2)[None, :]  # ~95 deg wide, like the real set
+    elev = np.clip((74 - lat) / 20, 0, 1)[:, None]  # brighter further below the coverage edge
+    log_lum = np.log(0.25) + 0.9 * glow * elev
+    pano = np.repeat(np.exp(log_lum)[..., None], 3, 2).astype(np.float32)
+    cov = (lat < 74)[:, None].repeat(W, 1).astype(np.float32)
+    pano[cov < 0.5] = 0
+    return pano, cov, lat
+
+
+def test_a_broad_glow_at_the_coverage_edge_fades_without_a_contour() -> None:
+    """The real coastal set: the fill used to stay flat through the feather and release the deck's
+    brightness gradient at its end, which drew a contour across the clouds near the sun."""
+    pano, cov, lat = _overcast_with_glow()
+    out, _ = fill_holes(pano, cov, log=lambda _m: None)
+    lum = np.log(np.maximum(out.mean(-1), 1e-5))
+    ref = np.log(np.maximum(pano.mean(-1), 1e-5))
+    band = (lat < 72) & (lat > 54)  # the photos' outer 20 deg, where the feather runs
+    steps = np.abs(np.diff(lum[band], axis=0)).max()
+    natural = np.abs(np.diff(ref[band], axis=0)).max()
+    assert steps < 1.6 * natural  # the old flat fill concentrated the gradient: 3.3x
+    dome = out[lat > 80]
+    assert dome.min() > 0.2  # and the dome is still sky, not black or blown out
+    assert dome.max() < 0.5
