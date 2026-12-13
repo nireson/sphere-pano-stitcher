@@ -7,7 +7,9 @@ circle), continued with the sky's own elevation gradient. Unlike filling in equi
 this gives a smooth dome with no radial streaks, and unlike seeding the membrane with the raw
 boundary it doesn't draw clouds touching the edge up into the dome. The photos are trusted from a
 little inside their coverage edge and feathered into the fill over about 10 degrees, along an
-irregular front so cloud tops thin out instead of being cut along one line.
+irregular front so cloud tops thin out instead of being cut along one line. Near the edge the fill
+also follows the photos' broad brightness (``photo_trend``), so a steep real gradient, such as an
+overcast deck brightening towards a low sun, is not flattened and then released as a contour.
 """
 
 from __future__ import annotations
@@ -64,6 +66,17 @@ def _circular_smooth(v: np.ndarray, sigma_bins: float) -> np.ndarray:
     return np.fft.irfft(np.fft.rfft(v, axis=0) * G[:, None], n=n, axis=0)
 
 
+def _circular_running_median(v: np.ndarray, half: int) -> np.ndarray:
+    """Median of ``v[i-half .. i+half]`` on a circle, ignoring NaN (bins no photo reaches)."""
+    n = len(v)
+    idx = (np.arange(n)[:, None] + np.arange(-half, half + 1)[None, :]) % n
+    win = v[idx]
+    out = np.full(n, np.nan)
+    has = ~np.isnan(win).all(axis=1)
+    out[has] = np.nanmedian(win[has], axis=1)
+    return np.where(np.isnan(out), np.nanmedian(v), out)
+
+
 def sky_prior(
     logpol: np.ndarray,
     band: np.ndarray,
@@ -100,9 +113,13 @@ def sky_prior(
         return np.zeros((bins, C)), np.zeros(C), 0
     # Under heavy cloud even the darkest part of a bin can be cloud, which would paint a pale or
     # grey wedge into the dome. Bins well above the typical clear sky are re-estimated from their
-    # neighbours instead.
+    # neighbours instead. "Well above" is measured against a running median over +-60 deg, not the
+    # median of the whole circle: a cloud wedge is narrow and stands out of it, while the broad
+    # glow on the sun's side of an overcast sky is the real background and is kept. Rejecting that
+    # glow (as a whole-circle median did) painted a dark cap that met the bright cloud deck along a
+    # visible contour.
     lum_bins = prior[:, :].mean(1)
-    too_bright = ok & (lum_bins > np.nanmedian(lum_bins) + 0.15)
+    too_bright = ok & (lum_bins > _circular_running_median(lum_bins, round(60 / (360.0 / bins))) + 0.15)
     if too_bright.sum() < ok.sum() // 2:
         prior[too_bright] = np.nan
         ok &= ~too_bright
@@ -128,6 +145,67 @@ def sky_prior(
         y = np.array(ys)
         slope = -(x[:, None] * (y - y.mean(0))).sum(0) / max((x * x).sum(), 1e-9)
     return prior, np.clip(slope, -0.012, 0.012), int(clear.sum())
+
+
+def photo_trend(
+    logpol: np.ndarray,
+    base_log: np.ndarray,
+    known: np.ndarray,
+    band: np.ndarray,
+    phi: np.ndarray,
+    inside: np.ndarray,
+    px_per_deg: float,
+    blur_deg: float = 3.0,
+    margin: float = 0.3,
+    decay_deg: float = 8.0,
+    bins: int = 72,
+    clear_pct: float = 30.0,
+) -> np.ndarray:
+    """Log offset that makes the fill follow the photos' broad brightness near the coverage edge.
+
+    The feather mixes the photos into a fill that is flat in elevation. Where the real sky has a
+    steep gradient near the edge (an overcast deck brightening towards a low sun), that mix
+    flattened the gradient over the feather and released it at the feather's end, which drew the
+    coverage edge as a soft contour across the clouds. This offset is the photo-minus-fill residual,
+    blurred over ``blur_deg`` so no single cloud survives, and limited to ``margin`` above or below
+    the clear-sky residual (``clear_pct`` percentile per azimuth, then a running median over
+    +-60 deg), so a narrow bright cloud cannot pull a plume into the dome (a broad glow passes).
+    Inside the hole it is continued by a membrane and fades out over ``decay_deg``, so the dome away
+    from the edge is still the sky prior.
+    """
+    resid = (logpol - base_log).mean(-1)
+    sig = max(1.0, blur_deg * px_per_deg)
+    depth = cv2.distanceTransform(known.astype(np.uint8), cv2.DIST_L2, 5) / px_per_deg
+
+    def smooth(weight: np.ndarray) -> np.ndarray:
+        w = weight.astype(np.float32)
+        num = cv2.GaussianBlur(resid * w, (0, 0), sig)
+        den = cv2.GaussianBlur(w, (0, 0), sig)
+        return np.where(den > 1e-3, num / np.maximum(den, 1e-3), 0.0).astype(np.float32)
+
+    # A blur near the edge leans on the deeper (here brighter) pixels; the value the hole continues
+    # from is taken from the outermost ring only, and the two meet over ``blur_deg``.
+    edge = known & (depth <= 1.5)
+    lp_deep, lp_edge = smooth(known), smooth(edge)
+    t = np.clip(depth / blur_deg, 0.0, 1.0)
+    lp = lp_edge + (lp_deep - lp_edge) * (t * t * (3 - 2 * t))
+    b = ((phi / (2 * math.pi)) % 1.0 * bins).astype(int) % bins
+    med = np.full(bins, np.nan)
+    rb, bb = resid[band], b[band]
+    for i in range(bins):
+        sel = rb[bb == i]
+        if len(sel) >= 4:
+            med[i] = np.percentile(sel, clear_pct)
+    if np.isnan(med).all():
+        return np.zeros_like(base_log)
+    broad = _circular_running_median(med, round(60 / (360.0 / bins)))[b]
+    lp = np.clip(lp, broad - margin, broad + margin)
+    seed = known & (depth <= 3 * blur_deg)  # a ring wide enough to survive the coarse levels
+    # three identical channels: cv2.pyrDown drops a singleton channel axis
+    seed_img = np.repeat(np.where(seed, lp, 0.0)[..., None], 3, axis=2).astype(np.float32)
+    ext = harmonic_fill(seed_img, seed)[..., 0]
+    off = np.where(known, lp, ext * np.exp(-inside / decay_deg))
+    return off[..., None].astype(np.float32)
 
 
 def _fill_cap(
@@ -184,7 +262,9 @@ def _fill_cap(
     filled_log = harmonic_fill(np.where(known[..., None], prior_img, 0).astype(np.float32), known)
     # continue the sky's elevation trend into the hole, levelling off over ``trend_deg``
     trend = trend_deg * (1 - np.exp(-inside / trend_deg))
-    filled = np.exp(filled_log + trend[..., None] * slope[None, None, :].astype(np.float32))
+    base_log = filled_log + trend[..., None] * slope[None, None, :].astype(np.float32)
+    base_log = base_log + photo_trend(logpol, base_log, known, band, phi, inside, px_per_deg)
+    filled = np.exp(base_log)
 
     # Feather the photos into the fill in the log domain, so cloud contrast fades rather than being
     # cut. A fade that only follows the distance from the coverage edge draws that edge as a

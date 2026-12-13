@@ -1,7 +1,7 @@
 # Results on the synthetic shoot (known ground truth)
 
-Every image on this page is **synthetic**. The real-photo results are in the
-[README](../README.md) and [derived-sets.md](derived-sets.md). The synthetic scene stays because it
+Every image on this page is **synthetic**. The real drone capture is in the
+[README](../README.md); the benchmark cut from CC0 panoramas is in [derived-sets.md](derived-sets.md). The synthetic scene stays because it
 is the only place with exact ground truth for camera drift and for moving clouds, which a single
 real panorama cannot provide.
 
@@ -13,15 +13,15 @@ the result against the scene rendered directly.
 
 | | Orientation error (median) | PSNR, ground | PSNR, all photographed pixels |
 |---|---|---|---|
-| Gimbal angles only, no bundle adjustment | 2.12° | 20.3 dB | 21.0 dB |
-| Bundle adjustment, rotation-only camera model | 0.119° | 31.9 dB | 32.3 dB |
-| **Full pipeline (rotation + drift model)** | **0.027°** | **34.0 dB** | **33.7 dB** |
+| Gimbal angles only, no bundle adjustment | 2.12° | 20.3 dB | 21.1 dB |
+| Bundle adjustment, rotation-only camera model | 0.119° | 31.9 dB | 32.4 dB |
+| **Full pipeline (rotation + drift model)** | **0.027°** | **34.0 dB** | **33.8 dB** |
 
 From [`results.json`](results.json), written with the figures by `scripts/make_demo.sh` from one
 `demo --compare` run; `uv run sphere-pano demo --compare` prints the same numbers. Matching uses exact nearest neighbours and a seeded
 MAGSAC++, so the run gives these same numbers every time on my Mac; other platforms and OpenCV
 builds may differ in the last digit. The report block from that run is in
-[`demo-report.txt`](demo-report.txt): median reprojection error 0.58 px over 3,480 matches, and
+[`demo-report.txt`](demo-report.txt) ([terminal capture](cli-demo-report.png)): median reprojection error 0.58 px over 3,480 matches, and
 the 15 ground-facing photos placed within 5 cm rms (true drift 31 cm). The drift model is chosen
 automatically because it lowers the reprojection error.
 
@@ -87,9 +87,9 @@ the clouds as they were at each photo's moment, keeping its best match. A ghost 
 
 | Compositing (same alignment) | PSNR, ground | PSNR, photographed | Moving clouds: ghosted sky |
 |---|---|---|---|
-| Feather blend, no seams | 34.1 dB | 33.9 dB | 2.9 % |
-| Multi-band along nearest-centre seams | 34.0 dB | 33.7 dB | 3.7 % |
-| **Graph-cut seams + multi-band (default)** | **34.0 dB** | **33.7 dB** | **2.4 %** |
+| Feather blend, no seams | 34.1 dB | 34.0 dB | 2.7 % |
+| Multi-band along nearest-centre seams | 34.0 dB | 33.8 dB | 3.3 % |
+| **Graph-cut seams + multi-band (default)** | **34.0 dB** | **33.8 dB** | **2.1 %** |
 
 "Ghosted" means more than 8 levels (mean absolute error) from every moment. The margin is modest
 because the synthetic clouds are soft-edged; crisper moving things would widen it, but I haven't

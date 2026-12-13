@@ -13,6 +13,14 @@ upper bounds.
 | `stitch --width 8192` | 23 × 0.3 MP | about 27 s | 5.2 GB |
 | `stitch --width 8192` | 23 × 12 MP (4000 × 3000) | about 32 s | 7.5 GB |
 
+Real capture (Apple M4 Max, 128 GB; wall time from `/usr/bin/time -p`, memory not measured):
+
+| Run | Photos | Output | Wall time |
+|---|---|---|---|
+| `stitch`, native | 33 × 12.6 MP (DJI Air 3S originals) | 17408 × 8704 | 120 s |
+| `stitch`, native | 33 × 0.8 MP (`materials/dji-air3s-sphere`) | 4352 × 2176 | 41 s |
+| `stitch --width 2048` (the CI step) | 33 × 0.8 MP | 2048 × 1024 | 24 s |
+
 The 12 MP row is the synthetic shoot rendered at 4000 × 3000 px with drift on
 (`synthetic.write_shoot(width=4000, height=3000, drift_m=0.4)`). It aligned all 23 photos with the
 drift model at a median reprojection error of 1.7 px. Rendering that shoot takes about 6 minutes on
@@ -67,8 +75,9 @@ tests/            geometry, bundle adjustment, round trip, end to end, drift, re
 
 ## Tests
 
-`uv run pytest` runs 91 tests. CI runs ruff, the tests and the synthetic demo on Ubuntu, plus a
-second job that fetches the Eyrieux source (hash-checked, cached) and runs the real-material path
+`uv run pytest` runs 93 tests. CI runs ruff, the tests, the synthetic demo and a stitch of the committed
+real capture (`materials/dji-air3s-sphere`, 2048 px wide, fails above 1 px median reprojection
+error) on Ubuntu, plus a second job that fetches the Eyrieux source (hash-checked, cached) and runs the real-material path
 at low resolution. I run the same checks on macOS locally.
 
 What they cover:

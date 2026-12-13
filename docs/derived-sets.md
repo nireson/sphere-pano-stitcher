@@ -1,13 +1,47 @@
-# Derived shot sets: testing on real photography
+# Synthetic benchmark with ground truth: shot sets cut from CC0 panoramas
 
-I could not find a public-domain or CC0 set of raw drone sphere frames, meaning the 20-30
-original JPEGs with DJI gimbal metadata. What is available are CC0 drone spheres that DJI's
-software has already stitched (listed in [SOURCES.md](../SOURCES.md)). So the real-photo tests
-here **cut a drone-style shot set out of a stitched panorama**, stitch it with this pipeline, and
-score the result against the panorama it came from.
+The headline result in the [README](../README.md) is a real 33-frame capture from my own drone. A
+real capture has no ground truth, though, so accuracy is measured here instead: the tool **cuts a
+drone-style shot set out of an already-stitched panorama**, stitches it with this pipeline, and
+scores the result against the panorama it came from. The sources are three CC0 drone spheres that
+a DJI Mini 3 Pro stitched on board (listed in [SOURCES.md](../SOURCES.md)).
 
 The frames are real photography. They are **not a raw drone capture**, and the sections below say
-exactly what that changes.
+exactly what that changes. Seeded disturbances: gimbal error of 1° per axis and 2.5° of yaw (2.61°
+median), ±0.5 stop exposure, white balance, noise, and a Mini 3 Pro-like lens with barrel
+distortion and vignetting.
+
+## Summary
+
+<img src="real-planets.jpg" width="800" alt="Little-planet renders of the three stitched derived sets: Eyrieux valley, Vallée de la Crotte under cumulus, and Lac Grand Desert with its glacial lake">
+
+*Little planets of the three stitches (CC0 spheres by Daanvr). Full panoramas:
+[Eyrieux](eyrieux-360.jpg), [Crotte](crotte-360.jpg), [Lac Grand Desert](lac-grand-desert-360.jpg).
+[Viewer recording](eyrieux-viewer.webp).*
+
+| Scene | Gimbal angles only | Bundle adjusted | PSNR / SSIM (full pipeline) | No exposure compensation |
+|---|---|---|---|---|
+| Eyrieux (valley, village) | 2.61°, 19.7 dB | **0.014°** | **35.1 dB / 0.953** | 26.8 dB |
+| Vallée de la Crotte (forest, cumulus) | 2.61°, 17.5 dB | **0.015°** | **31.0 dB / 0.939** | 26.5 dB |
+| Lac Grand Desert (lake, scree) | 2.61°, 16.4 dB | **0.014°** | **31.0 dB / 0.944** | 25.5 dB |
+
+Orientation error is against the true cut poses; PSNR and SSIM are measured only where a frame saw
+the scene (not the top 15° or bottom 20° that DJI's stitcher filled). Numbers are from
+[`real-results.json`](real-results.json). PSNR rose by 1.2-4.0 dB on all three scenes with the
+zenith-fill change of 2026-12-13 (the fill's feather reaches into the scored area and now follows
+the photos' brightness there); orientations did not change. **These scores are an upper bound**: the reference
+contains DJI's own seams, and the cut frames share one centre and one instant, so there is no
+parallax or motion. On these sets graph-cut seams, the drift model and multi-band blending score no
+better than their simpler alternatives; they earn their place on the
+[synthetic scene](synthetic-results.md), where things move and the drone drifts.
+
+On the derived sets, texture-free sky and water behave as on the real capture: the +10° ring of
+Eyrieux is 60 % texture-free and gets a median 2,937 matches per frame against 4,779-5,759 for the
+ground rings, yet aligns to 0.012° through the strip of land in each frame; no inliers land on Lac
+Grand Desert's lake ([figure](real-limits.jpg)). With 0.6 m of simulated drift at 15 m, a
+rotation-only solve misses by 0.724° (22.5 dB) and the drift model gets 0.016° (34.7 dB)
+([figure](eyrieux-parallax.jpg)); that drift is a flat-ground approximation, which flatters a model
+that assumes flat ground.
 
 ## Commands
 
@@ -100,7 +134,7 @@ scree below the horizon. With barrel distortion (k1 < 0) the lens polynomial tur
 off-axis. Rays beyond that have no image, but the Newton solve in `distort_norm` still returned a
 pixel, sometimes inside the frame, so the warp painted content from the wrong direction.
 `geometry.cam_to_pixel` now keeps only solutions on the rising branch that reproduce the ray
-(`distortion_ok`, with a test). After the fix Lac Grand Desert scores 29.7 dB, and the other two
+(`distortion_ok`, with a test). After the fix Lac Grand Desert scored 29.7 dB, and the other two
 scenes did not change. The synthetic scene has no lens distortion, so its numbers are untouched.
 [A matched crop before and after](lac-grand-desert-fold.jpg).
 

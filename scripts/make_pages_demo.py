@@ -3,13 +3,19 @@
     uv run python scripts/make_pages_demo.py
 
 Writes docs/demo/index.html (credits, licence, a viewer frame), docs/demo/viewer.html (a copy of
-src/spherepano/viewer/index.html that can find its panoramas) and docs/demo/panos.js (two of this
-pipeline's stitches as base64 JPEGs). Panoramas are embedded because a page opened from disk
-(file://) may not fetch() sibling files; a data: URL works there and on any static host.
+src/spherepano/viewer/index.html that can find its panoramas) and docs/demo/panos.js (where each
+panorama lives). The default panorama is this pipeline's stitch of my own DJI Air 3S sphere,
+docs/demo/inlet-360.jpg (6144 x 3072), written from a stitch by:
+
+    uv run python scripts/make_pages_demo.py --inlet stitched/pano_..._360_17408x8704.jpg
+
+It is a sibling file, so it needs a web server (GitHub Pages is one); opened from disk (file://)
+only the secondary panorama, embedded as a base64 JPEG, loads.
 """
 
 from __future__ import annotations
 
+import argparse
 import base64
 import html
 import io
@@ -23,10 +29,18 @@ from spherepano.viewer import viewer_html
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "docs" / "demo"
 
-# key, label, stitched panorama in docs/, width and JPEG quality to embed, one-line description
+INLET = "inlet-360.jpg"  # served next to the page, not embedded
+INLET_LABEL = "Coastal inlet (real capture)"
+# secondary: key, label, stitched panorama in docs/, width and JPEG quality to embed, description
 PANOS = [
-    ("eyrieux", "Eyrieux valley", "eyrieux-360.jpg", 3072, 74, "River valley, fields and a village."),
-    ("crotte", "Vallée de la Crotte", "crotte-360.jpg", 2048, 80, "Forested gorge under cumulus."),
+    (
+        "eyrieux",
+        "Eyrieux valley (synthetic benchmark)",
+        "eyrieux-360.jpg",
+        3072,
+        74,
+        "River valley, fields and a village.",
+    ),
 ]
 
 FETCH_OLD = "fetch(src).then((r) => {"
@@ -56,7 +70,8 @@ def viewer_page() -> str:
 
 
 def panos_js() -> str:
-    data, titles = [], []
+    data = [f'  "inlet": "{INLET}"']
+    titles = [f'  "inlet": "{INLET_LABEL}"']
     for key, label, fname, width, q, _ in PANOS:
         b64 = base64.b64encode(encode(ROOT / "docs" / fname, width, q)).decode()
         data.append(f'  "{key}": "data:image/jpeg;base64,{b64}"')
@@ -65,11 +80,12 @@ def panos_js() -> str:
 
 
 def index_page() -> str:
-    first = PANOS[0][0]
+    first = "inlet"
     pressed = ' aria-pressed="true"'
+    keys = [(first, INLET_LABEL)] + [(k, label) for k, label, *_ in PANOS]
     buttons = "\n".join(
         f'      <button type="button" data-key="{k}"{pressed if k == first else ""}>{html.escape(label)}</button>'
-        for k, label, *_ in PANOS
+        for k, label in keys
     )
     credits = "\n".join(
         f"      <li><b>{html.escape(label)}.</b> {html.escape(desc)} Source: "
@@ -111,7 +127,7 @@ def index_page() -> str:
 </head>
 <body>
 <main>
-  <h1>Two real drone panoramas, re-stitched from frames cut out of them</h1>
+  <h1>A drone sphere panorama, stitched from 33 raw frames</h1>
   <p class="lede">Drag to look around, scroll or pinch to zoom, and try the little planet button. This is the
   viewer that <code>sphere-pano</code> writes next to every stitch, running from a single static page.</p>
 
@@ -119,18 +135,24 @@ def index_page() -> str:
   <div class="pick" role="group" aria-label="Choose a panorama">
 {buttons}
   </div>
-  <p class="hint">WebGL 2 is needed. Panoramas are re-compressed for the web (2,048 to 3,072 px wide).</p>
+  <p class="hint">WebGL 2 is needed. The default panorama is 6,144 px wide (2.4 MB); the native stitch is
+  17,408 px. The sky within about 15&deg; of straight up was not photographed and is filled.</p>
 
   <h2>What you are looking at</h2>
-  <p>I could not find a public set of raw drone sphere frames, so these are real photographs but not a raw
-  capture. Each source is a CC0 drone sphere that a DJI Mini 3 Pro already stitched. The tool cut a
-  25-frame, drone-style shot set from it (with simulated gimbal error, exposure shifts and lens
-  distortion), then stitched those frames from scratch. What you see is that stitch, not the original file.
-  Scores against the source are in the
-  <a href="https://github.com/nireson/sphere-pano-stitcher#results-on-real-photography">README</a>.</p>
+  <p><b>Coastal inlet</b> is the default: 33 untouched frames from my own DJI Air 3S sphere
+  panorama, shot at about 47 m over an inlet with islands, stitched by <code>sphere-pano</code> with
+  no manual editing. Numbers for the run are in the
+  <a href="https://github.com/nireson/sphere-pano-stitcher#results-on-a-real-drone-capture">README</a>.</p>
+  <p><b>Eyrieux valley</b> is a synthetic benchmark: real photographs, but not a raw capture. The tool
+  cut a 25-frame shot set (with simulated gimbal error, exposure shifts and lens distortion) out of a
+  CC0 drone sphere that a DJI Mini 3 Pro had already stitched, then stitched those frames from scratch,
+  so the result can be scored against a known answer
+  (<a href="https://github.com/nireson/sphere-pano-stitcher/blob/main/docs/derived-sets.md">details</a>).</p>
 
   <h2>Credits and licence</h2>
   <ul>
+      <li><b>{INLET_LABEL}.</b> Photographs by Nelson Ireson, 2026, licensed
+      <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Downscaled, GPS removed.</li>
 {credits}
   </ul>
   <p class="small">CC0 1.0 requires no credit; it is given anyway. Wikimedia, the creator and DJI are not
@@ -150,7 +172,13 @@ def index_page() -> str:
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--inlet", type=Path, help="native stitch to re-encode as docs/demo/inlet-360.jpg")
+    a = ap.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
+    if a.inlet:
+        Image.MAX_IMAGE_PIXELS = None
+        (OUT / INLET).write_bytes(encode(a.inlet, 6144, 82))
     (OUT / "viewer.html").write_text(viewer_page())
     (OUT / "panos.js").write_text(panos_js())
     (OUT / "index.html").write_text(index_page())

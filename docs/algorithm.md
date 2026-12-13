@@ -1,6 +1,6 @@
 # How sphere-pano-stitcher works
 
-The full write-up of the pipeline. The [README](../README.md) has the real-photo results and the
+The full write-up of the pipeline. The [README](../README.md) has the real drone capture and the
 short version; [synthetic-results.md](synthetic-results.md) has the ground-truth ablations. Every
 figure on this page comes from the synthetic demo shoot (`scripts/make_demo.sh`); the
 real-material figures are listed in [derived-sets.md](derived-sets.md).
@@ -139,9 +139,9 @@ share of patches more than 8 levels from every moment is:
 
 | Compositing | Ghosted sky | Mean distance to nearest moment |
 |---|---|---|
-| Feather blend | 2.9 % | 4.95 levels |
-| Multi-band, nearest-centre seams | 3.7 % | 5.01 levels |
-| Graph-cut seams + multi-band | 2.4 % | 4.90 levels |
+| Feather blend | 2.7 % | 4.90 levels |
+| Multi-band, nearest-centre seams | 3.3 % | 4.94 levels |
+| Graph-cut seams + multi-band | 2.1 % | 4.82 levels |
 
 ![Moving clouds composited three ways, each with its error map against the nearest moment](blend-ablation.jpg)
 
@@ -168,16 +168,23 @@ into the dome as a soft white plume. Instead it builds a sky prior:
 
 * In each 5° azimuth bin, take the trusted pixels in the last 8° below the coverage edge and keep
   only the darkest 30 %. Under broken cloud that is the clear sky. Under even overcast it is still
-  the cloud deck, so overcast skies stay overcast. A bin that is still well above the typical bin
-  (heavy cloud right at the edge) is re-estimated from its neighbours, so it can't paint a pale
-  wedge into the dome.
+  the cloud deck, so overcast skies stay overcast. A bin that is still well above the running
+  median of the bins within ±60° (heavy cloud right at the edge) is re-estimated from its
+  neighbours, so it can't paint a pale wedge into the dome. The comparison used to be with the
+  median of the whole circle, which also threw out the broad glow on the sun's side of an overcast
+  sky and left a dark cap there (found on the real coastal capture).
 * Smooth those colours around the circle (20° Gaussian). Azimuths that no photo reaches, on a
   partial set, are interpolated around the circle, never taken as black.
 * Fit how the clear sky changes with elevation across 1° rings of the band. It usually deepens
   towards the zenith. Continue that trend into the hole, levelling off over 15° and clamped so it
   can't run away.
 
-A coarse-to-fine harmonic (membrane) interpolation of the prior fills the hole. The real photo
+A coarse-to-fine harmonic (membrane) interpolation of the prior fills the hole. Near the edge the
+fill then follows the photos' broad brightness (`photo_trend`): the photo-minus-fill residual,
+blurred over 3° so no single cloud survives and held within 0.3 (log radiance) of the clear-sky
+residual around that azimuth, continued a few degrees into the hole. Without it, a steep real
+gradient near the edge (an overcast deck brightening towards a low sun) was flattened by the
+feather and released at its end as a soft contour across the clouds. The real photo
 pixels come back through a 10° feather inside the coverage edge. A feather that depends only on
 the distance from the edge draws that edge as one straight line through every cloud (a hard
 circle in the little-planet view), so the fade front is made irregular: a fixed-seed smooth noise
@@ -187,7 +194,7 @@ log radiance turned half-faded cloud grey. The irregularity is scaled by $d(1-d)
 the depth into the feather, so it vanishes at both ends and never leaves a step. The photos are
 trusted from 0.6° inside their edge, where the outermost pixels are least reliable.
 
-The wider feather costs about 0.3 dB of PSNR on the photographed area (34.0 to 33.7 dB), because
+The wider feather costs about 0.2 dB of PSNR on the photographed area (34.0 to 33.8 dB), because
 the bottom of the fade reaches below the 40° line the score uses. I think that is the right trade:
 the old fade was more faithful pixel for pixel and looked like a lid on the sky.
 
